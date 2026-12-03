@@ -18,7 +18,7 @@ package ac.simons.neo4j.migrations.quarkus.deployment;
 import ac.simons.neo4j.migrations.quarkus.runtime.MigrationsRPCService;
 import io.quarkus.deployment.IsDevelopment;
 import io.quarkus.deployment.annotations.BuildStep;
-import io.quarkus.devui.spi.JsonRPCProvidersBuildItem;
+import io.quarkus.devjsonrpc.spi.JsonRPCProvidersBuildItem;
 import io.quarkus.devui.spi.page.CardPageBuildItem;
 import io.quarkus.devui.spi.page.Page;
 
@@ -32,7 +32,7 @@ public class MigrationsDevConsoleProcessor {
 
 	@BuildStep(onlyIf = IsDevelopment.class)
 	@SuppressWarnings("unused")
-	CardPageBuildItem createMigrationsCard(MigrationsBuildItem migrationsBuildItem) {
+	CardPageBuildItem createMigrationsCard() {
 
 		var card = new CardPageBuildItem();
 		card.addPage(Page.webComponentPageBuilder()

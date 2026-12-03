@@ -17,46 +17,69 @@ package ac.simons.neo4j.migrations.quarkus.runtime;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import ac.simons.neo4j.migrations.core.ClasspathResourceScanner;
+import ac.simons.neo4j.migrations.core.Discoverer;
+import ac.simons.neo4j.migrations.core.JavaBasedMigration;
 import ac.simons.neo4j.migrations.core.Location;
 import ac.simons.neo4j.migrations.core.Migrations;
 import ac.simons.neo4j.migrations.core.MigrationsConfig;
-import io.quarkus.runtime.RuntimeValue;
-import io.quarkus.runtime.annotations.Recorder;
 import org.jboss.logging.Logger;
-import org.neo4j.driver.Driver;
 import org.neo4j.driver.exceptions.ServiceUnavailableException;
 
 /**
- * Records both initialization of the {@link MigrationsConfig migration config} and the
- * {@link Migrations migrations} itself.
+ * Runtime support for creating the {@link MigrationsConfig migration config} and applying
+ * the {@link Migrations migrations}. The static methods in here are invoked from the
+ * services registered by the deployment processor.
  *
  * @author Michael J. Simons
  * @since 1.2.2
  */
-@Recorder
-public class MigrationsRecorder {
+public final class MigrationsSupport {
 
 	private static final Logger LOG = Logger.getLogger("ac.simons.neo4j.migrations.quarkus.runtime");
 
-	private final RuntimeValue<MigrationsProperties> rtvruntimeProperties;
-
-	public MigrationsRecorder(RuntimeValue<MigrationsProperties> rtvruntimeProperties) {
-		this.rtvruntimeProperties = rtvruntimeProperties;
+	private MigrationsSupport() {
 	}
 
 	/**
-	 * Records the configuration.
+	 * Creates the configuration from the build-time and runtime properties and the
+	 * migrations discovered during build time.
 	 * @param buildTimeProperties build-time properties
-	 * @param discoverer the (static) discovered configured during build time
-	 * @param resourceScanner the (static) scanner configured during build time
-	 * @return a runtime value containing the configuration
+	 * @param runtimeProperties runtime properties
+	 * @param migrationClasses the Java based migrations discovered during build time
+	 * @param resources the resource based migrations discovered during build time, a map
+	 * of their urls to their paths
+	 * @return the configuration
 	 */
-	public RuntimeValue<MigrationsConfig> recordConfig(MigrationsBuildTimeProperties buildTimeProperties,
-			StaticJavaBasedMigrationDiscoverer discoverer, ClasspathResourceScanner resourceScanner) {
+	public static MigrationsConfig buildConfig(MigrationsBuildTimeProperties buildTimeProperties,
+			MigrationsProperties runtimeProperties, Set<Class<? extends JavaBasedMigration>> migrationClasses,
+			Map<String, String> resources) {
 
-		var runtimeProperties = this.rtvruntimeProperties.getValue();
+		var discoverer = StaticJavaBasedMigrationDiscoverer.of(migrationClasses);
+		var resourceScanner = StaticClasspathResourceScanner.of(resources.entrySet().stream().map(entry -> {
+			var resource = new ResourceWrapper();
+			resource.setUrl(entry.getKey());
+			resource.setPath(entry.getValue());
+			return resource;
+		}).toList());
+		return buildConfig(buildTimeProperties, runtimeProperties, discoverer, resourceScanner);
+	}
+
+	/**
+	 * Creates the configuration.
+	 * @param buildTimeProperties build-time properties
+	 * @param runtimeProperties runtime properties
+	 * @param discoverer the (static) discoverer configured during build time
+	 * @param resourceScanner the (static) scanner configured during build time
+	 * @return the configuration
+	 */
+	static MigrationsConfig buildConfig(MigrationsBuildTimeProperties buildTimeProperties,
+			MigrationsProperties runtimeProperties, Discoverer<JavaBasedMigration> discoverer,
+			ClasspathResourceScanner resourceScanner) {
+
 		var allLocationsToScan = new ArrayList<String>(buildTimeProperties.locationsToScan().size()
 				+ runtimeProperties.externalLocations().map(List::size).orElse(0));
 		allLocationsToScan.addAll(buildTimeProperties.locationsToScan());
@@ -68,7 +91,7 @@ public class MigrationsRecorder {
 			return isFileSystem;
 		}).forEach(allLocationsToScan::add));
 
-		var config = MigrationsConfig.builder()
+		return MigrationsConfig.builder()
 			.withLocationsToScan(allLocationsToScan.toArray(new String[0]))
 			.withPackagesToScan(buildTimeProperties.packagesToScan().map(v -> v.toArray(String[]::new)).orElse(null))
 			.withTransactionMode(runtimeProperties.transactionMode())
@@ -89,42 +112,19 @@ public class MigrationsRecorder {
 			.withCypherVersion(runtimeProperties.cypherVersion())
 			.withPlaceholders(runtimeProperties.placeholders())
 			.build();
-
-		return new RuntimeValue<>(config);
-	}
-
-	/**
-	 * Records the enabled-flag. The actual value of the property <strong>must</strong> be
-	 * recorded here as well before use.
-	 * @return a runtime value containing the enabled-flag
-	 */
-	public RuntimeValue<Boolean> isEnabled() {
-		return new RuntimeValue<>(this.rtvruntimeProperties.getValue().enabled());
-	}
-
-	/**
-	 * Records the migration itself.
-	 * @param migrationsConfig the runtime value for the configuration
-	 * @param driver the runtime value of a driver instance
-	 * @return a runtime value containing the migrations
-	 */
-	public RuntimeValue<Migrations> recordMigrations(RuntimeValue<MigrationsConfig> migrationsConfig,
-			RuntimeValue<Driver> driver) {
-		return new RuntimeValue<>(new Migrations(migrationsConfig.getValue(), driver.getValue()));
 	}
 
 	/**
 	 * Applies the migrations if {@link MigrationsProperties#enabled} is {@literal true}.
-	 * @param migrationsRv the runtime value containing the migrations instance
-	 * @param migrationsEnabledRv the runtime value containing the flag whether migrations
-	 * are enabled or not
+	 * @param runtimeProperties the runtime properties
+	 * @param migrations the migrations instance
 	 */
-	public void applyMigrations(RuntimeValue<Migrations> migrationsRv, RuntimeValue<Boolean> migrationsEnabledRv) {
-		if (Boolean.FALSE.equals(migrationsEnabledRv.getValue())) {
+	public static void applyMigrations(MigrationsProperties runtimeProperties, Migrations migrations) {
+		if (!runtimeProperties.enabled()) {
 			return;
 		}
 		try {
-			migrationsRv.getValue().apply(true);
+			migrations.apply(true);
 		}
 		catch (ServiceUnavailableException ex) {
 			LOG.error("Cannot apply Neo4j migrations, driver instance cannot reach any database.");

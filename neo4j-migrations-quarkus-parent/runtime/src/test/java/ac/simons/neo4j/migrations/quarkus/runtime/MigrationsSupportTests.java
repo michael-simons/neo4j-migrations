@@ -19,13 +19,15 @@ import java.text.MessageFormat;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
 
+import ac.simons.neo4j.migrations.core.Migrations;
 import ac.simons.neo4j.migrations.core.MigrationsConfig;
-import io.quarkus.runtime.RuntimeValue;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -35,12 +37,14 @@ import org.junit.jupiter.api.TestInstance.Lifecycle;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 /**
  * @author Michael J. Simons
  */
 @TestInstance(Lifecycle.PER_CLASS)
-class MigrationsRecorderTests {
+class MigrationsSupportTests {
 
 	static {
 		System.setProperty("org.jboss.logging.provider", "jdk");
@@ -48,7 +52,7 @@ class MigrationsRecorderTests {
 
 	private final LogCapturingHandler handler;
 
-	MigrationsRecorderTests() {
+	MigrationsSupportTests() {
 		this.handler = new LogCapturingHandler();
 	}
 
@@ -83,9 +87,7 @@ class MigrationsRecorderTests {
 		given(buildTimeProperties.packagesToScan()).willReturn(Optional.of(List.of("foo")));
 		given(buildTimeProperties.locationsToScan()).willReturn(List.of("bar"));
 
-		var config = new MigrationsRecorder(new RuntimeValue<>(properties))
-			.recordConfig(buildTimeProperties, null, null)
-			.getValue();
+		var config = MigrationsSupport.buildConfig(buildTimeProperties, properties, Set.of(), Map.of());
 
 		assertThat(config.getPackagesToScan())
 			.containsExactlyElementsOf(buildTimeProperties.packagesToScan().orElse(List.of()));
@@ -122,9 +124,7 @@ class MigrationsRecorderTests {
 		given(buildTimeProperties.packagesToScan()).willReturn(Optional.empty());
 		given(buildTimeProperties.locationsToScan()).willReturn(List.of("bar"));
 
-		var config = new MigrationsRecorder(new RuntimeValue<>(properties))
-			.recordConfig(buildTimeProperties, null, null)
-			.getValue();
+		var config = MigrationsSupport.buildConfig(buildTimeProperties, properties, Set.of(), Map.of());
 		assertThat(config.getOptionalDelayBetweenMigrations()).hasValue(Duration.ofSeconds(1));
 	}
 
@@ -137,9 +137,7 @@ class MigrationsRecorderTests {
 		given(buildTimeProperties.packagesToScan()).willReturn(Optional.empty());
 		given(buildTimeProperties.locationsToScan()).willReturn(List.of("bar"));
 
-		var config = new MigrationsRecorder(new RuntimeValue<>(properties))
-			.recordConfig(buildTimeProperties, null, null)
-			.getValue();
+		var config = MigrationsSupport.buildConfig(buildTimeProperties, properties, Set.of(), Map.of());
 		assertThat(config.isOutOfOrder()).isFalse();
 	}
 
@@ -153,9 +151,7 @@ class MigrationsRecorderTests {
 		given(buildTimeProperties.packagesToScan()).willReturn(Optional.empty());
 		given(buildTimeProperties.locationsToScan()).willReturn(List.of("bar"));
 
-		var config = new MigrationsRecorder(new RuntimeValue<>(properties))
-			.recordConfig(buildTimeProperties, null, null)
-			.getValue();
+		var config = MigrationsSupport.buildConfig(buildTimeProperties, properties, Set.of(), Map.of());
 		assertThat(config.isOutOfOrder()).isTrue();
 	}
 
@@ -168,9 +164,7 @@ class MigrationsRecorderTests {
 		given(buildTimeProperties.packagesToScan()).willReturn(Optional.empty());
 		given(buildTimeProperties.locationsToScan()).willReturn(List.of("bar"));
 
-		var config = new MigrationsRecorder(new RuntimeValue<>(properties))
-			.recordConfig(buildTimeProperties, null, null)
-			.getValue();
+		var config = MigrationsSupport.buildConfig(buildTimeProperties, properties, Set.of(), Map.of());
 		assertThat(config.isUseFlywayCompatibleChecksums()).isFalse();
 	}
 
@@ -184,9 +178,7 @@ class MigrationsRecorderTests {
 		given(buildTimeProperties.packagesToScan()).willReturn(Optional.empty());
 		given(buildTimeProperties.locationsToScan()).willReturn(List.of("bar"));
 
-		var config = new MigrationsRecorder(new RuntimeValue<>(properties))
-			.recordConfig(buildTimeProperties, null, null)
-			.getValue();
+		var config = MigrationsSupport.buildConfig(buildTimeProperties, properties, Set.of(), Map.of());
 		assertThat(config.isUseFlywayCompatibleChecksums()).isTrue();
 	}
 
@@ -200,9 +192,7 @@ class MigrationsRecorderTests {
 		given(buildTimeProperties.packagesToScan()).willReturn(Optional.empty());
 		given(buildTimeProperties.locationsToScan()).willReturn(List.of("bar"));
 
-		var config = new MigrationsRecorder(new RuntimeValue<>(properties))
-			.recordConfig(buildTimeProperties, null, null)
-			.getValue();
+		var config = MigrationsSupport.buildConfig(buildTimeProperties, properties, Set.of(), Map.of());
 		assertThat(config.getTarget()).isNull();
 	}
 
@@ -216,9 +206,7 @@ class MigrationsRecorderTests {
 		given(buildTimeProperties.packagesToScan()).willReturn(Optional.empty());
 		given(buildTimeProperties.locationsToScan()).willReturn(List.of("bar"));
 
-		var config = new MigrationsRecorder(new RuntimeValue<>(properties))
-			.recordConfig(buildTimeProperties, null, null)
-			.getValue();
+		var config = MigrationsSupport.buildConfig(buildTimeProperties, properties, Set.of(), Map.of());
 		assertThat(config.getTarget()).isEqualTo("latest");
 	}
 
@@ -231,9 +219,7 @@ class MigrationsRecorderTests {
 		given(buildTimeProperties.packagesToScan()).willReturn(Optional.empty());
 		given(buildTimeProperties.locationsToScan()).willReturn(List.of("bar"));
 
-		var config = new MigrationsRecorder(new RuntimeValue<>(properties))
-			.recordConfig(buildTimeProperties, null, null)
-			.getValue();
+		var config = MigrationsSupport.buildConfig(buildTimeProperties, properties, Set.of(), Map.of());
 		assertThat(config.getCypherVersion()).isEqualTo(MigrationsConfig.CypherVersion.DATABASE_DEFAULT);
 	}
 
@@ -247,10 +233,30 @@ class MigrationsRecorderTests {
 		given(buildTimeProperties.packagesToScan()).willReturn(Optional.empty());
 		given(buildTimeProperties.locationsToScan()).willReturn(List.of("bar"));
 
-		var config = new MigrationsRecorder(new RuntimeValue<>(properties))
-			.recordConfig(buildTimeProperties, null, null)
-			.getValue();
+		var config = MigrationsSupport.buildConfig(buildTimeProperties, properties, Set.of(), Map.of());
 		assertThat(config.getCypherVersion()).isEqualTo(MigrationsConfig.CypherVersion.CYPHER_25);
+	}
+
+	@Test
+	void migrationsShouldNotBeAppliedWhenDisabled() {
+
+		var properties = mock(MigrationsProperties.class);
+		given(properties.enabled()).willReturn(false);
+		var migrations = mock(Migrations.class);
+
+		MigrationsSupport.applyMigrations(properties, migrations);
+		verifyNoInteractions(migrations);
+	}
+
+	@Test
+	void migrationsShouldBeAppliedWhenEnabled() {
+
+		var properties = mock(MigrationsProperties.class);
+		given(properties.enabled()).willReturn(true);
+		var migrations = mock(Migrations.class);
+
+		MigrationsSupport.applyMigrations(properties, migrations);
+		verify(migrations).apply(true);
 	}
 
 	static class LogCapturingHandler extends Handler {

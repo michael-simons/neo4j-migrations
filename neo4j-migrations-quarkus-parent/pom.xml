@@ -37,6 +37,10 @@
 		<module>integration-tests</module>
 	</modules>
 
+	<properties>
+		<maven.compiler.release>${java.release.version.quarkus}</maven.compiler.release>
+	</properties>
+
 	<dependencyManagement>
 		<dependencies>
 			<dependency>
@@ -66,18 +70,6 @@
 					<groupId>io.quarkus</groupId>
 					<artifactId>quarkus-maven-plugin</artifactId>
 					<version>${quarkus.version}</version>
-				</plugin>
-				<plugin>
-					<artifactId>maven-javadoc-plugin</artifactId>
-					<!-- Don't ask… JavDoc plugin insists on module path for whatever reason then stumbles crying about invalid automatic module name for io.quarkus:quarkus-class-change-agent -->
-					<configuration combine.self="append">
-						<release>8</release>
-						<detectOfflineLinks>false</detectOfflineLinks>
-						<detectJavaApiLink>false</detectJavaApiLink>
-						<additionalOptions>
-							<additionalOption>--release ${java.version}</additionalOption>
-						</additionalOptions>
-					</configuration>
 				</plugin>
 				<plugin>
 					<artifactId>maven-surefire-plugin</artifactId>

@@ -35,7 +35,9 @@
 		<covered-ratio-complexity>0.4</covered-ratio-complexity>
 		<covered-ratio-instructions>0.4</covered-ratio-instructions>
 		<java-module-name>ac.simons.neo4j.migrations.quarkus.runtime</java-module-name>
+		<maven.compiler.release>${java.release.version.quarkus}</maven.compiler.release>
 		<sonar.coverage.jacoco.xmlReportPaths>${basedir}/../../${aggregate.report.dir}</sonar.coverage.jacoco.xmlReportPaths>
+
 	</properties>
 
 	<dependencies>

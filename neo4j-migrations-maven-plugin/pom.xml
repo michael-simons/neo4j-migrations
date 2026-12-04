@@ -37,7 +37,7 @@
 
 	<properties>
 		<commons-io.version>2.22.0</commons-io.version>
-		<commons-lang3.version>3.20.0</commons-lang3.version>
+		<commons-lang3.version>3.22.0</commons-lang3.version>
 		<covered-ratio-complexity>0.2</covered-ratio-complexity>
 		<covered-ratio-instructions>0.2</covered-ratio-instructions>
 		<ivy.version>2.6.0</ivy.version>
@@ -47,7 +47,7 @@
 		<maven-plugin-testing-harness.version>3.5.1</maven-plugin-testing-harness.version>
 		<plexus-classworlds.version>2.12.1</plexus-classworlds.version>
 		<plexus-component-annotations.version>2.2.0</plexus-component-annotations.version>
-		<plexus-utils.version>4.1.0</plexus-utils.version>
+		<plexus-utils.version>4.2.0</plexus-utils.version>
 		<sonar.coverage.jacoco.xmlReportPaths>${basedir}/../${aggregate.report.dir}</sonar.coverage.jacoco.xmlReportPaths>
 	</properties>
 

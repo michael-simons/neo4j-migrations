@@ -21,7 +21,7 @@
 
 	<groupId>eu.michael-simons.neo4j</groupId>
 	<artifactId>neo4j-migrations-parent</artifactId>
-	<version>4.3.2-SNAPSHOT</version>
+	<version>4.4.0-SNAPSHOT</version>
 	<packaging>pom</packaging>
 
 	<name>Neo4j Migrations</name>
@@ -122,7 +122,9 @@
 		<jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
 		<japicmp-maven-plugin.version>0.27.0</japicmp-maven-plugin.version>
 		<java-module-name />
-		<java.version>17</java.version>
+		<java.build.version>25</java.build.version>
+		<java.release.version>17</java.release.version>
+		<java.release.version.quarkus>21</java.release.version.quarkus>
 		<jreleaser-maven-plugin.version>1.16.0</jreleaser-maven-plugin.version>
 		<jspecify.version>1.0.1</jspecify.version>
 		<!-- to be overridden in submodules -->
@@ -134,7 +136,7 @@
 		<maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
 		<maven-deploy-plugin.version>3.2.0</maven-deploy-plugin.version>
 		<maven-enforcer-plugin.version>3.6.3</maven-enforcer-plugin.version>
-		<maven-failsafe-plugin.version>3.6.0</maven-failsafe-plugin.version>
+		<maven-failsafe-plugin.version>3.6.1</maven-failsafe-plugin.version>
 		<maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
 		<maven-install-plugin.version>3.2.0</maven-install-plugin.version>
 		<maven-invoker-plugin.version>3.10.1</maven-invoker-plugin.version>
@@ -147,10 +149,10 @@
 		<maven-shade-plugin.version>3.6.2</maven-shade-plugin.version>
 		<maven-site-plugin.version>3.22.0</maven-site-plugin.version>
 		<maven-source-plugin.version>3.4.0</maven-source-plugin.version>
-		<maven-surefire-plugin.version>3.6.0</maven-surefire-plugin.version>
+		<maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
 		<maven.compiler.debug>true</maven.compiler.debug>
 		<maven.compiler.parameters>true</maven.compiler.parameters>
-		<maven.compiler.release>${java.version}</maven.compiler.release>
+		<maven.compiler.release>${java.release.version}</maven.compiler.release>
 		<maven.version>3.9.11</maven.version>
 		<mavengem-wagon.version>1.0.3</mavengem-wagon.version>
 		<migrations.test-only-latest-neo4j>false</migrations.test-only-latest-neo4j>
@@ -170,8 +172,8 @@
 		<project.build.docs>${project.build.directory}/docs</project.build.docs>
 		<project.build.docs.branch>main</project.build.docs.branch>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-		<quarkus-neo4j.version>6.7.2</quarkus-neo4j.version>
-		<quarkus.version>3.40.1.1</quarkus.version>
+		<quarkus-neo4j.version>7.0.0</quarkus-neo4j.version>
+		<quarkus.version>4.0.1</quarkus.version>
 		<slf4j.version>2.0.18</slf4j.version>
 		<sonar-maven-plugin.version>5.8.0.7211</sonar-maven-plugin.version>
 		<sortpom-maven-plugin.version>4.0.0</sortpom-maven-plugin.version>
@@ -464,7 +466,7 @@
 						<quiet>true</quiet>
 						<detectOfflineLinks>false</detectOfflineLinks>
 						<detectJavaApiLink>true</detectJavaApiLink>
-						<release>${java.version}</release>
+						<release>${java.release.version}</release>
 						<additionalOptions>
 							<option>--add-modules</option>
 							<option>java.compiler</option>
@@ -861,7 +863,7 @@
 							<rules>
 								<DependencyConvergence />
 								<requireJavaVersion>
-									<version>25</version>
+									<version>${java.build.version}</version>
 								</requireJavaVersion>
 								<requireMavenVersion>
 									<version>${maven.version}</version>
@@ -1425,7 +1427,7 @@
 											</artifact>
 										</artifacts>
 										<java>
-											<version>${java.version}</version>
+											<version>${java.release.version}</version>
 											<mainClass>ac.simons.neo4j.migrations.cli.MigrationsCli</mainClass>
 										</java>
 									</neo4j-migrations-no-arch>

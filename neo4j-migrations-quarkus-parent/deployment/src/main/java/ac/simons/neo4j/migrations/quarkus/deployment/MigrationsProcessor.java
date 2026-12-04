@@ -29,35 +29,25 @@ import java.util.stream.Collectors;
 
 import ac.simons.neo4j.migrations.core.JavaBasedMigration;
 import ac.simons.neo4j.migrations.core.Location;
-import ac.simons.neo4j.migrations.core.Migrations;
-import ac.simons.neo4j.migrations.core.MigrationsConfig;
 import ac.simons.neo4j.migrations.core.ResourceBasedMigrationProvider;
 import ac.simons.neo4j.migrations.quarkus.runtime.MigrationsBuildTimeProperties;
-import ac.simons.neo4j.migrations.quarkus.runtime.MigrationsRecorder;
 import ac.simons.neo4j.migrations.quarkus.runtime.ResourceWrapper;
 import ac.simons.neo4j.migrations.quarkus.runtime.StaticClasspathResourceScanner;
 import ac.simons.neo4j.migrations.quarkus.runtime.StaticJavaBasedMigrationDiscoverer;
-import io.quarkus.arc.deployment.SyntheticBeanBuildItem;
-import io.quarkus.deployment.annotations.BuildProducer;
 import io.quarkus.deployment.annotations.BuildStep;
-import io.quarkus.deployment.annotations.ExecutionTime;
-import io.quarkus.deployment.annotations.Record;
 import io.quarkus.deployment.builditem.CombinedIndexBuildItem;
 import io.quarkus.deployment.builditem.FeatureBuildItem;
-import io.quarkus.deployment.builditem.ServiceStartBuildItem;
 import io.quarkus.deployment.builditem.nativeimage.NativeImageResourceBuildItem;
 import io.quarkus.deployment.builditem.nativeimage.ReflectiveClassBuildItem;
 import io.quarkus.deployment.builditem.nativeimage.ServiceProviderBuildItem;
-import io.quarkus.neo4j.deployment.Neo4jDriverBuildItem;
 import io.quarkus.runtime.util.ClassPathUtils;
 import org.jboss.jandex.DotName;
 import org.jboss.jandex.IndexView;
 
 /**
- * This processor produces two additional items: A synthetic bean of type
- * {@link Migrations} and an additional bean of type {@link ServiceStartBuildItem}, the
- * latter indicating that all migrations have been applied (in case they are actually
- * enabled).
+ * This processor discovers all migrations during build time and prepares them for native
+ * image. The services and beans for the migrations themselves are registered by the
+ * {@link MigrationsServicesProcessor}.
  *
  * @author Michael J. Simons
  * @since 1.2.2
@@ -204,37 +194,6 @@ public class MigrationsProcessor {
 			.stream()
 			.map(ResourceWrapper::getPath)
 			.toList());
-	}
-
-	@BuildStep
-	@Record(ExecutionTime.RUNTIME_INIT)
-	@SuppressWarnings("unused")
-	MigrationsBuildItem createMigrations(MigrationsBuildTimeProperties buildTimeProperties,
-			DiscovererBuildItem discovererBuildItem,
-			ClasspathResourceScannerBuildItem classpathResourceScannerBuildItem, MigrationsRecorder migrationsRecorder,
-			Neo4jDriverBuildItem driverBuildItem, BuildProducer<SyntheticBeanBuildItem> syntheticBeans) {
-
-		var configRv = migrationsRecorder.recordConfig(buildTimeProperties, discovererBuildItem.getDiscoverer(),
-				classpathResourceScannerBuildItem.getScanner());
-		syntheticBeans.produce(SyntheticBeanBuildItem.configure(MigrationsConfig.class)
-			.runtimeValue(configRv)
-			.setRuntimeInit()
-			.done());
-
-		var migrationsRv = migrationsRecorder.recordMigrations(configRv, driverBuildItem.getValue());
-		syntheticBeans.produce(
-				SyntheticBeanBuildItem.configure(Migrations.class).runtimeValue(migrationsRv).setRuntimeInit().done());
-
-		return new MigrationsBuildItem(migrationsRv);
-	}
-
-	@BuildStep
-	@Record(ExecutionTime.RUNTIME_INIT)
-	@SuppressWarnings("unused")
-	ServiceStartBuildItem applyMigrations(MigrationsRecorder migrationsRecorder,
-			MigrationsBuildItem migrationsBuildItem) {
-		migrationsRecorder.applyMigrations(migrationsBuildItem.getValue(), migrationsRecorder.isEnabled());
-		return new ServiceStartBuildItem(FEATURE_NAME);
 	}
 
 }

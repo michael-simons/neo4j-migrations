@@ -34,7 +34,7 @@ jobs:
           ref: gh-pages
           path: target/gh-pages
       - name: Setup Ruby
-        uses: ruby/setup-ruby@cf7216d52fba1017929b4d7162fabe2b30af5b49 # 1.262.0
+        uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
         with:
           ruby-version: '2.6'
       - name: Set up JDK

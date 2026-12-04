@@ -15,7 +15,6 @@
  */
 package ac.simons.neo4j.migrations.quarkus.runtime;
 
-import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.List;
 import java.util.Set;
@@ -41,39 +40,50 @@ class StaticClasspathResourceScannerTests {
 
 	@Test
 	@Order(10)
-	void shouldDetectResourcesInNativeImageWithoutHandler() throws Exception {
+	void shouldFailOnMissingResourcesInNativeImage() throws Exception {
 
 		var scanner = new StaticClasspathResourceScanner();
 		var resource = new ResourceWrapper();
 		var locations = List.of("/foo");
 		resource.setUrl("file:///foo/bar.cypher");
-		resource.setPath("foo");
+		resource.setPath("foo/bar.cypher");
 		scanner.setResources(Set.of(resource));
 
 		restoreSystemProperties(() -> {
 			System.setProperty(ImageInfo.PROPERTY_IMAGE_CODE_KEY, ImageInfo.PROPERTY_IMAGE_CODE_VALUE_RUNTIME);
 			assertThatExceptionOfType(MigrationsException.class).isThrownBy(() -> scanner.scan(locations))
-				.withCauseInstanceOf(MalformedURLException.class)
-				.withStackTraceContaining("unknown protocol: resource");
+				.withMessage("Resource `foo/bar.cypher` has not been included in the native image.");
 		});
 	}
 
 	@Test
 	@Order(20)
-	void shouldDetectResourcesInNativeImage() throws Exception {
+	void shouldUseClassLoaderInNativeImage() throws Exception {
+
+		var path = "mockito-extensions/org.mockito.plugins.MockMaker";
+		var scanner = new StaticClasspathResourceScanner();
+		var resource = new ResourceWrapper();
+		resource.setUrl("file:///foo/bar.cypher");
+		resource.setPath(path);
+		scanner.setResources(Set.of(resource));
+
+		restoreSystemProperties(() -> {
+			System.setProperty(ImageInfo.PROPERTY_IMAGE_CODE_KEY, ImageInfo.PROPERTY_IMAGE_CODE_VALUE_RUNTIME);
+			List<URL> urls = scanner.scan(List.of("/mockito-extensions"));
+			assertThat(urls).containsExactly(Thread.currentThread().getContextClassLoader().getResource(path));
+		});
+	}
+
+	@Test
+	void shouldFallbackToOriginalUrlOnTheJVM() {
 
 		var scanner = new StaticClasspathResourceScanner();
 		var resource = new ResourceWrapper();
 		resource.setUrl("file:///foo/bar.cypher");
-		resource.setPath("foo");
+		resource.setPath("foo/bar.cypher");
 		scanner.setResources(Set.of(resource));
 
-		restoreSystemProperties(() -> {
-			System.setProperty("java.protocol.handler.pkgs", "ac.simons.neo4j.migrations.quarkus.runtime.protocol");
-			System.setProperty(ImageInfo.PROPERTY_IMAGE_CODE_KEY, ImageInfo.PROPERTY_IMAGE_CODE_VALUE_RUNTIME);
-			List<URL> urls = scanner.scan(List.of("/foo"));
-			assertThat(urls).map(URL::toString).containsExactly("resource:/foo");
-		});
+		assertThat(scanner.scan(List.of("/foo"))).map(URL::toString).containsExactly("file:/foo/bar.cypher");
 	}
 
 	@Test

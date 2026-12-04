@@ -67,11 +67,12 @@ public final class StaticClasspathResourceScanner implements ClasspathResourceSc
 	}
 
 	/**
-	 * This method takes the statically found URLs and transform them depending on the
-	 * runtime: If the scan is invoked in native image runtime, the {@literal resource:}
-	 * protocol is used with the original path of the resource. Otherwise the current
-	 * thread classloader is used to retrieve a resource url with that path. If that url
-	 * is null, we are most likely looking at {@literal file:} url.
+	 * This method takes the statically found URLs and recreates them with the current
+	 * thread classloader. In native image runtime, the classloader is the only source for
+	 * valid {@literal resource:} URLs, as their format is an implementation detail of
+	 * GraalVM and has changed between versions. On the JVM, a missing classpath url most
+	 * likely indicates that the resource is only accessible via the {@literal file:}
+	 * protocol, so the original url is used.
 	 * <p>
 	 * The URLs must be recreated for reasons explained in
 	 * {@link ResourceWrapper#getUrl()}.
@@ -89,18 +90,16 @@ public final class StaticClasspathResourceScanner implements ClasspathResourceSc
 		return this.resources.stream()
 			.filter(r -> stripped.stream().anyMatch(location -> r.getPath().startsWith(location)))
 			.map(rw -> {
+				var classpathURL = ccl.getResource(rw.getPath());
+				if (classpathURL != null) {
+					return classpathURL;
+				}
+				if (ImageInfo.inImageRuntimeCode()) {
+					throw new MigrationsException(
+							"Resource `" + rw.getPath() + "` has not been included in the native image.");
+				}
 				try {
-					if (ImageInfo.inImageRuntimeCode()) {
-						// See
-						// https://github.com/oracle/graal/issues/4514#issuecomment-1111216980
-						return new URL("resource:/" + rw.getPath());
-					}
-					else {
-						var classpathURL = ccl.getResource(rw.getPath());
-						// The classpath URL is most likely null when the thing is only
-						// accessible via file protocol
-						return (classpathURL != null) ? classpathURL : new URL(rw.getUrl());
-					}
+					return new URL(rw.getUrl());
 				}
 				catch (MalformedURLException ex) {
 					throw new MigrationsException("Could recreate an URL from a resource wrapper.", ex);

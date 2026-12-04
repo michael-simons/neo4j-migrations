@@ -154,7 +154,8 @@ jobs:
       - uses: graalvm/setup-graalvm@aba6a077d71fbfc02138d7470c4ad6e7f85bd2a9 # 1.3.7
         with:
           distribution: 'graalvm-community'
-          java-version: '25.4'
+          version: '25.4'
+          java-version: 25
           set-java-home: true
           native-image-musl: true
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -180,7 +181,8 @@ jobs:
       - uses: graalvm/setup-graalvm@aba6a077d71fbfc02138d7470c4ad6e7f85bd2a9 # 1.3.7
         with:
           distribution: 'graalvm-community'
-          java-version: '25.4'
+          version: '25.4'
+          java-version: 25
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
       - name: Restore Maven cache

@@ -199,4 +199,36 @@
 			</plugin>
 		</plugins>
 	</build>
+
+	<reporting>
+		<plugins>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-javadoc-plugin</artifactId>
+				<reportSets>
+					<!--
+						The aggregate report includes test scoped dependencies, among them the pom typed
+						org.jboss.shrinkwrap:shrinkwrap-depchain (via io.quarkus:quarkus-junit-internal),
+						which the JavaDoc plugin refuses to put on the path. Therefore, the inherited
+						aggregate report is skipped and the plain JavaDoc report is used instead.
+					-->
+					<reportSet>
+						<id>aggregate</id>
+						<configuration>
+							<skip>true</skip>
+						</configuration>
+					</reportSet>
+					<reportSet>
+						<id>javadoc</id>
+						<configuration>
+							<sourcepath>${project.build.sourceDirectory}</sourcepath>
+						</configuration>
+						<reports>
+							<report>javadoc</report>
+						</reports>
+					</reportSet>
+				</reportSets>
+			</plugin>
+		</plugins>
+	</reporting>
 </project>

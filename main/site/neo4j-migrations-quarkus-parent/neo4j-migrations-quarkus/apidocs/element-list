@@ -1,1 +1,2 @@
+module:ac.simons.neo4j.migrations.quarkus.runtime
 ac.simons.neo4j.migrations.quarkus.runtime

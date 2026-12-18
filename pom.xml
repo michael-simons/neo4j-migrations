@@ -99,7 +99,7 @@
 		<artifactsDir>neo4j-migrations-cli/target</artifactsDir>
 		<asciidoctor-maven-plugin.version>3.2.0</asciidoctor-maven-plugin.version>
 		<asciidoctorj-diagram.version>3.2.1</asciidoctorj-diagram.version>
-		<asciidoctorj.version>3.0.1</asciidoctorj.version>
+		<asciidoctorj.version>3.1.0</asciidoctorj.version>
 		<assertj.version>3.27.7</assertj.version>
 		<build-helper-maven-plugin.version>3.9.0</build-helper-maven-plugin.version>
 		<byte-buddy.version>1.18.17-jdk5</byte-buddy.version>
@@ -111,16 +111,16 @@
 		<covered-ratio-complexity>0.5</covered-ratio-complexity>
 		<covered-ratio-instructions>0.5</covered-ratio-instructions>
 		<cyclonedx-maven-plugin.version>2.9.3</cyclonedx-maven-plugin.version>
-		<cypher-dsl.version>2025.4.0</cypher-dsl.version>
+		<cypher-dsl.version>2026.0.0</cypher-dsl.version>
 		<docker-maven-plugin.version>0.49.0</docker-maven-plugin.version>
 		<docsImagesDir>${basedir}/docs/modules/ROOT/images</docsImagesDir>
-		<error_prone_annotations.version>2.53.0</error_prone_annotations.version>
+		<error_prone_annotations.version>2.54.0</error_prone_annotations.version>
 		<errorprone.version>2.53.0</errorprone.version>
 		<exec-maven-plugin.version>3.8.0</exec-maven-plugin.version>
 		<flatten-maven-plugin.version>1.10.1</flatten-maven-plugin.version>
 		<guava.version>33.8.0-jre</guava.version>
 		<jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
-		<japicmp-maven-plugin.version>0.28.0</japicmp-maven-plugin.version>
+		<japicmp-maven-plugin.version>1.0.0</japicmp-maven-plugin.version>
 		<java-module-name />
 		<java.build.version>25</java.build.version>
 		<java.release.version>17</java.release.version>
@@ -136,7 +136,7 @@
 		<maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
 		<maven-deploy-plugin.version>3.2.0</maven-deploy-plugin.version>
 		<maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
-		<maven-failsafe-plugin.version>3.6.1</maven-failsafe-plugin.version>
+		<maven-failsafe-plugin.version>3.7.0</maven-failsafe-plugin.version>
 		<maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
 		<maven-install-plugin.version>3.2.0</maven-install-plugin.version>
 		<maven-invoker-plugin.version>3.10.1</maven-invoker-plugin.version>
@@ -149,7 +149,7 @@
 		<maven-shade-plugin.version>3.6.2</maven-shade-plugin.version>
 		<maven-site-plugin.version>3.22.0</maven-site-plugin.version>
 		<maven-source-plugin.version>3.4.0</maven-source-plugin.version>
-		<maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
+		<maven-surefire-plugin.version>3.7.0</maven-surefire-plugin.version>
 		<maven.compiler.debug>true</maven.compiler.debug>
 		<maven.compiler.parameters>true</maven.compiler.parameters>
 		<maven.compiler.release>${java.release.version}</maven.compiler.release>
@@ -158,12 +158,12 @@
 		<migrations.test-only-latest-neo4j>false</migrations.test-only-latest-neo4j>
 		<mockito.version>5.2.0</mockito.version>
 		<moditect-maven-plugin.version>1.3.0.Final</moditect-maven-plugin.version>
-		<native.maven.plugin.version>1.1.20</native.maven.plugin.version>
-		<neo4j-java-driver.version>6.4.0</neo4j-java-driver.version>
+		<native.maven.plugin.version>1.1.21</native.maven.plugin.version>
+		<neo4j-java-driver.version>6.5.0</neo4j-java-driver.version>
 		<neo4j-migrations.previous.version>4.4.0</neo4j-migrations.previous.version>
 		<neo4j-ogm.version>5.2.0</neo4j-ogm.version>
 		<neo4j.image>neo4j:${neo4j.version}</neo4j.image>
-		<neo4j.version>2026.10.2</neo4j.version>
+		<neo4j.version>2026.11.0</neo4j.version>
 		<nullaway.version>0.14.4</nullaway.version>
 		<objenesis.version>3.6</objenesis.version>
 		<os-maven-plugin.version>1.7.1</os-maven-plugin.version>
@@ -173,16 +173,16 @@
 		<project.build.docs.branch>main</project.build.docs.branch>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<quarkus-neo4j.version>7.0.0</quarkus-neo4j.version>
-		<quarkus.version>4.0.1</quarkus.version>
+		<quarkus.version>4.0.2.1</quarkus.version>
 		<slf4j.version>2.0.20</slf4j.version>
 		<sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
 		<sortpom-maven-plugin.version>4.0.0</sortpom-maven-plugin.version>
-		<spring-boot.version>4.2.0</spring-boot.version>
-		<spring-data-neo4j.version>8.2.0</spring-data-neo4j.version>
+		<spring-boot.version>4.2.1</spring-boot.version>
+		<spring-data-neo4j.version>8.2.1</spring-data-neo4j.version>
 		<spring-javaformat.version>0.0.48</spring-javaformat.version>
 		<system-lambda.version>1.2.1</system-lambda.version>
 		<testcontainers.version>2.0.5</testcontainers.version>
-		<versions-maven-plugin.version>2.25.3</versions-maven-plugin.version>
+		<versions-maven-plugin.version>2.26.0</versions-maven-plugin.version>
 	</properties>
 
 	<dependencyManagement>

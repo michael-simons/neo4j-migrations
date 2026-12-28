@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="generator" content="Asciidoctor 2.0.23">
+<meta name="generator" content="Asciidoctor 2.0.26">
 <meta name="author" content="Michael Simons">
 <title>Neo4j-Migrations</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Open+Sans:300,300italic,400,400italic,600,600italic%7CNoto+Serif:400,400italic,700,700italic%7CDroid+Sans+Mono:400,700">
@@ -117,7 +117,6 @@ h1 strong,h2 strong,h3 strong,#toctitle strong,.sidebarblock>.content>.title str
 :not(pre):not([class^=L])>code{font-size:.9375em;font-style:normal!important;letter-spacing:0;padding:.1em .5ex;word-spacing:-.15em;background:#f7f7f8;border-radius:4px;line-height:1.45;text-rendering:optimizeSpeed}
 pre{color:rgba(0,0,0,.9);font-family:"Droid Sans Mono","DejaVu Sans Mono",monospace;line-height:1.45;text-rendering:optimizeSpeed}
 pre code,pre pre{color:inherit;font-size:inherit;line-height:inherit}
-pre>code{display:block}
 pre.nowrap,pre.nowrap pre{white-space:pre;word-wrap:normal}
 em em{font-style:normal}
 strong strong{font-weight:400}
@@ -220,6 +219,7 @@ table.tableblock.fit-content>caption.title{white-space:nowrap;width:0}
 .literalblock pre,.listingblock>.content>pre:not(.highlight),.listingblock>.content>pre[class=highlight],.listingblock>.content>pre[class^="highlight "]{background:#f7f7f8}
 .literalblock.output pre{color:#f7f7f8;background:rgba(0,0,0,.9)}
 .listingblock>.content{position:relative}
+.listingblock pre>code{display:block}
 .listingblock code[data-lang]::before{display:none;content:attr(data-lang);position:absolute;font-size:.75em;top:.425rem;right:.5rem;line-height:1;text-transform:uppercase;color:inherit;opacity:.5}
 .listingblock:hover code[data-lang]::before{display:block}
 .listingblock.terminal pre .command::before{content:attr(data-prompt);padding-right:.5em;color:inherit;opacity:.5}
@@ -601,7 +601,7 @@ table.CodeRay td.code{padding:0 0 0 .75em}
 <div class="quoteblock abstract">
 <blockquote>
 <div class="paragraph">
-<p>This is the Neo4j-Migrations manual version 4.4.1-SNAPSHOT.</p>
+<p>This is the Neo4j-Migrations manual version 4.5.0-SNAPSHOT.</p>
 </div>
 </blockquote>
 </div>
@@ -766,7 +766,7 @@ Arm binaries are not yet available.</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="CodeRay highlight"><code data-lang="console">curl -LO https://github.com/michael-simons/neo4j-migrations/releases/download/4.4.1-SNAPSHOT/neo4j-migrations-4.4.1-SNAPSHOT-linux-x86_64.zip</code></pre>
+<pre class="CodeRay highlight"><code data-lang="console">curl -LO https://github.com/michael-simons/neo4j-migrations/releases/download/4.5.0-SNAPSHOT/neo4j-migrations-4.5.0-SNAPSHOT-linux-x86_64.zip</code></pre>
 </div>
 </div>
 </div>
@@ -777,7 +777,7 @@ Arm binaries are not yet available.</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="CodeRay highlight"><code data-lang="console">curl -LO https://github.com/michael-simons/neo4j-migrations/releases/download/4.4.1-SNAPSHOT/neo4j-migrations-4.4.1-SNAPSHOT-windows-x86_64.zip</code></pre>
+<pre class="CodeRay highlight"><code data-lang="console">curl -LO https://github.com/michael-simons/neo4j-migrations/releases/download/4.5.0-SNAPSHOT/neo4j-migrations-4.5.0-SNAPSHOT-windows-x86_64.zip</code></pre>
 </div>
 </div>
 </div>
@@ -790,7 +790,7 @@ Get this version here:</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="CodeRay highlight"><code data-lang="console">curl -LO https://github.com/michael-simons/neo4j-migrations/releases/download/4.4.1-SNAPSHOT/neo4j-migrations-4.4.1-SNAPSHOT.zip</code></pre>
+<pre class="CodeRay highlight"><code data-lang="console">curl -LO https://github.com/michael-simons/neo4j-migrations/releases/download/4.5.0-SNAPSHOT/neo4j-migrations-4.5.0-SNAPSHOT.zip</code></pre>
 </div>
 </div>
 <div class="admonitionblock tip">
@@ -825,7 +825,7 @@ Here are the coordinates:</p>
 <pre class="CodeRay highlight"><code data-lang="xml"><span class="tag">&lt;dependency&gt;</span>
     <span class="tag">&lt;groupId&gt;</span>eu.michael-simons.neo4j<span class="tag">&lt;/groupId&gt;</span>
     <span class="tag">&lt;artifactId&gt;</span>neo4j-migrations<span class="tag">&lt;/artifactId&gt;</span>
-    <span class="tag">&lt;version&gt;</span>4.4.1-SNAPSHOT<span class="tag">&lt;/version&gt;</span>
+    <span class="tag">&lt;version&gt;</span>4.5.0-SNAPSHOT<span class="tag">&lt;/version&gt;</span>
 <span class="tag">&lt;/dependency&gt;</span></code></pre>
 </div>
 </div>
@@ -836,7 +836,7 @@ Here are the coordinates:</p>
 <div class="title">Listing 2. Core API as Gradle dependency</div>
 <div class="content">
 <pre class="CodeRay highlight"><code data-lang="groovy">dependencies {
-    implementation <span class="string"><span class="delimiter">'</span><span class="content">eu.michael-simons.neo4j:neo4j-migrations:4.4.1-SNAPSHOT</span><span class="delimiter">'</span></span>
+    implementation <span class="string"><span class="delimiter">'</span><span class="content">eu.michael-simons.neo4j:neo4j-migrations:4.5.0-SNAPSHOT</span><span class="delimiter">'</span></span>
 }</code></pre>
 </div>
 </div>
@@ -855,7 +855,7 @@ This starter here has a custom namespace, please refer to <a href="#usage_spring
     <span class="tag">&lt;dependency&gt;</span>
         <span class="tag">&lt;groupId&gt;</span>eu.michael-simons.neo4j<span class="tag">&lt;/groupId&gt;</span>
         <span class="tag">&lt;artifactId&gt;</span>neo4j-migrations-spring-boot-starter<span class="tag">&lt;/artifactId&gt;</span>
-        <span class="tag">&lt;version&gt;</span>4.4.1-SNAPSHOT<span class="tag">&lt;/version&gt;</span>
+        <span class="tag">&lt;version&gt;</span>4.5.0-SNAPSHOT<span class="tag">&lt;/version&gt;</span>
     <span class="tag">&lt;/dependency&gt;</span>
 <span class="tag">&lt;/dependencies&gt;</span></code></pre>
 </div>
@@ -867,7 +867,7 @@ This starter here has a custom namespace, please refer to <a href="#usage_spring
 <div class="title">Listing 4. Neo4j-Migrations-Spring-Boot-Starter as Gradle dependency</div>
 <div class="content">
 <pre class="CodeRay highlight"><code data-lang="gradle">dependencies {
-    implementation 'eu.michael-simons.neo4j:neo4j-migrations-spring-boot-starter:4.4.1-SNAPSHOT'
+    implementation 'eu.michael-simons.neo4j:neo4j-migrations-spring-boot-starter:4.5.0-SNAPSHOT'
 }</code></pre>
 </div>
 </div>
@@ -887,7 +887,7 @@ The namespace for this extension is also <code>org.neo4j.migrations.*</code>.</p
     <span class="tag">&lt;dependency&gt;</span>
         <span class="tag">&lt;groupId&gt;</span>eu.michael-simons.neo4j<span class="tag">&lt;/groupId&gt;</span>
         <span class="tag">&lt;artifactId&gt;</span>neo4j-migrations-quarkus<span class="tag">&lt;/artifactId&gt;</span>
-        <span class="tag">&lt;version&gt;</span>4.4.1-SNAPSHOT<span class="tag">&lt;/version&gt;</span>
+        <span class="tag">&lt;version&gt;</span>4.5.0-SNAPSHOT<span class="tag">&lt;/version&gt;</span>
     <span class="tag">&lt;/dependency&gt;</span>
 <span class="tag">&lt;/dependencies&gt;</span></code></pre>
 </div>
@@ -904,7 +904,7 @@ The namespace for this extension is also <code>org.neo4j.migrations.*</code>.</p
     <span class="tag">&lt;plugin&gt;</span>
         <span class="tag">&lt;groupId&gt;</span>eu.michael-simons.neo4j<span class="tag">&lt;/groupId&gt;</span>
         <span class="tag">&lt;artifactId&gt;</span>neo4j-migrations-maven-plugin<span class="tag">&lt;/artifactId&gt;</span>
-        <span class="tag">&lt;version&gt;</span>4.4.1-SNAPSHOT<span class="tag">&lt;/version&gt;</span>
+        <span class="tag">&lt;version&gt;</span>4.5.0-SNAPSHOT<span class="tag">&lt;/version&gt;</span>
         <span class="tag">&lt;configuration&gt;</span>
             <span class="tag">&lt;user&gt;</span>neo4j<span class="tag">&lt;/user&gt;</span>
             <span class="tag">&lt;password&gt;</span>secret<span class="tag">&lt;/password&gt;</span>
@@ -2117,7 +2117,7 @@ will abort.</p>
 <dt class="hdlist1">Assumptions</dt>
 <dd>
 <p>Preconditions starting with <code>// assume</code> are soft requirements. If they cannot be satisfied, the corresponding script will be skipped
-and not be part of any chain.</p>
+and <a href="#concepts_skipped_migrations">recorded as such</a>.</p>
 </dd>
 </dl>
 </div>
@@ -2131,14 +2131,86 @@ and not be part of any chain.</p>
 If you think that preconditions might change (for example when asking for a specific version):
 Make sure you have alternative scripts with the same filename available, both having preconditions meeting
 the matching cases. We will treat them as alternatives and make sure that a changed checksum is not treated as
-an error. For example this would happen if you suddenly one migration has its precondition met which it didn&#8217;t
-before and therefore changing the chain of applied migrations.
+an error. Only the script that has been applied is recorded in that case.
 </td>
 </tr>
 </table>
 </div>
 <div class="sect3">
-<h4 id="requireacertainedition"><a class="anchor" href="#requireacertainedition"></a>3.10.1. Require a certain edition</h4>
+<h4 id="concepts_skipped_migrations"><a class="anchor" href="#concepts_skipped_migrations"></a>3.10.1. Skipped migrations</h4>
+<div class="paragraph">
+<p>A version is skipped when there is no script for it that has all its assumptions met. Skipped versions are stored in the chain
+of migrations with an additional property <code>skipped</code> set to <code>true</code> and are listed with the state <code>SKIPPED</code>.
+What happens the next time you apply your migrations depends on what has been recorded:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 20%;">
+<col style="width: 60%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Recorded as</th>
+<th class="tableblock halign-left valign-top">Assumptions now</th>
+<th class="tableblock halign-left valign-top">Outcome</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Skipped</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Unmet</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Nothing happens.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Skipped</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Met</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Versioned migrations will <strong>not</strong> be applied, repeatable migrations will be applied.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Applied</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Unmet</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The migration stays applied. A changed, repeatable migration won&#8217;t be repeated until its assumptions are met again.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>This allows you to upgrade your database without breaking the chain when assumptions about its version change.</p>
+</div>
+<div class="paragraph">
+<p>All assumptions are evaluated once, <strong>before</strong> the first migration is applied. An assumption based on a query won&#8217;t see any changes
+made by migrations applied in the same run. If such an assumption can only be satisfied by an earlier migration of the same
+run, the migration will be skipped and won&#8217;t be applied later on.</p>
+</div>
+<div class="paragraph">
+<p>If you want a skipped, versioned migration to be applied nevertheless, use the <a href="#usage_common_delete"><code>delete</code> operation</a>
+to remove it from the chain and apply your migrations again. If newer migrations have been recorded already, you need to allow
+out-of-order migrations, too.</p>
+</div>
+<div class="admonitionblock important">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-important" title="Important"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>Prior to version 4.5.0 skipped migrations have not been recorded. Existing chains don&#8217;t need to be changed: Missing entries
+will be added the next time you apply your migrations, as long as the assumptions are still unmet.
+Therefore, apply your migrations once with 4.5.0 or higher <strong>before</strong> you upgrade your Neo4j database. Otherwise, a formerly skipped
+migration cannot be distinguished from a new one.</p>
+</div>
+<div class="paragraph">
+<p>Older versions of Neo4j-Migrations treat skipped migrations as applied and will fail validating a chain containing them while the
+assumptions are unmet. Avoid applying migrations with older and newer versions against the same database.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+</div>
+<div class="sect3">
+<h4 id="requireacertainedition"><a class="anchor" href="#requireacertainedition"></a>3.10.2. Require a certain edition</h4>
 <div class="paragraph">
 <p>The Neo4j edition can be required with either</p>
 </div>
@@ -2157,7 +2229,7 @@ before and therefore changing the chain of applied migrations.
 </div>
 </div>
 <div class="sect3">
-<h4 id="requireacertainversion"><a class="anchor" href="#requireacertainversion"></a>3.10.2. Require a certain version</h4>
+<h4 id="requireacertainversion"><a class="anchor" href="#requireacertainversion"></a>3.10.3. Require a certain version</h4>
 <div class="paragraph">
 <p>The Neo4j version can be required with</p>
 </div>
@@ -2209,7 +2281,7 @@ with it and wont fail, even though the new script has a different checksum.</p>
 </div>
 </div>
 <div class="sect3">
-<h4 id="preconditionsbasedoncypherqueries"><a class="anchor" href="#preconditionsbasedoncypherqueries"></a>3.10.3. Preconditions based on Cypher queries</h4>
+<h4 id="preconditionsbasedoncypherqueries"><a class="anchor" href="#preconditionsbasedoncypherqueries"></a>3.10.4. Preconditions based on Cypher queries</h4>
 <div class="paragraph">
 <p>You can require a precondition based on a query that must return a single, <code>boolean</code> value via</p>
 </div>
@@ -2238,7 +2310,7 @@ and will be ignored when there are already nodes labeled <code>Library</code>.</
 </div>
 </div>
 <div class="sect3">
-<h4 id="whyonlypreconditionsforscripts"><a class="anchor" href="#whyonlypreconditionsforscripts"></a>3.10.4. Why only preconditions for scripts?</h4>
+<h4 id="whyonlypreconditionsforscripts"><a class="anchor" href="#whyonlypreconditionsforscripts"></a>3.10.5. Why only preconditions for scripts?</h4>
 <div class="paragraph">
 <p>Since we offer <a href="#concepts_migrations_java-based">full programmatic access</a> to migrations
 together with the context that has information about the Neo4j version, edition and access to both target and schema database,
@@ -2247,7 +2319,7 @@ not to do anything in a given context. The migration will be dutifully recorded 
 </div>
 </div>
 <div class="sect3">
-<h4 id="upgradingolderdatabase"><a class="anchor" href="#upgradingolderdatabase"></a>3.10.5. Upgrading older database</h4>
+<h4 id="upgradingolderdatabase"><a class="anchor" href="#upgradingolderdatabase"></a>3.10.6. Upgrading older database</h4>
 <div class="paragraph">
 <p>Given that your application needs to support multiple versions of Neo4j, including versions that didn&#8217;t exist when you created
 your application originally and you might have invalid Cypher now in potentially already applied migrations you can do the following</p>
@@ -2332,7 +2404,7 @@ your application originally and you might have invalid Cypher now in potentially
 <p>Check for missing local migrations and delete the missing ones in the database</p>
 </li>
 <li>
-<p>Check for inserted local migrations and create new chain entries with current time stamp</p>
+<p>Check for inserted local migrations and create new chain entries with current time stamp; those with unmet assumptions will be recorded as <a href="#concepts_skipped_migrations">skipped</a></p>
 </li>
 </ul>
 </div>
@@ -2594,9 +2666,9 @@ For that version to work, you need to have JDK 17 or higher installed:</p>
 <div class="title">Listing 21. Download and extraction of the JVM based version</div>
 <div class="content">
 <pre class="CodeRay highlight"><code data-lang="console">java -version
-curl -LO https://github.com/michael-simons/neo4j-migrations/releases/download/4.4.1-SNAPSHOT/neo4j-migrations-4.4.1-SNAPSHOT.zip
-unzip neo4j-migrations-4.4.1-SNAPSHOT.zip
-cd neo4j-migrations-4.4.1-SNAPSHOT
+curl -LO https://github.com/michael-simons/neo4j-migrations/releases/download/4.5.0-SNAPSHOT/neo4j-migrations-4.5.0-SNAPSHOT.zip
+unzip neo4j-migrations-4.5.0-SNAPSHOT.zip
+cd neo4j-migrations-4.5.0-SNAPSHOT
 ./bin/neo4j-migrations -V</code></pre>
 </div>
 </div>
@@ -2708,7 +2780,7 @@ Retrieves all applied and pending informations, prints them and exits.
 <p>This means that we by default compare what has been discovered locally with what has been applied in the database:
 We check for missing or superfluous migrations and also compare checksums.
 At times, you might want to have just a quick look at what is in the database, without configuring a local filesystem.
-Use <code>mode=remote</code> in that case: We just look at what is in the database and assume everything is applied.
+Use <code>mode=remote</code> in that case: We just look at what is in the database and assume everything is either applied or skipped.
 Use <code>mode=local</code> to print out what has been discovered locally with the current settings and would be applied to an empty database.</p>
 </div>
 <div class="admonitionblock tip">
@@ -2990,9 +3062,9 @@ Follow those steps:</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="CodeRay highlight"><code data-lang="bash">curl -LO https://github.com/michael-simons/neo4j-migrations/releases/download/4.4.1-SNAPSHOT/neo4j-migrations-4.4.1-SNAPSHOT.zip
-unzip neo4j-migrations-4.4.1-SNAPSHOT.zip
-cd neo4j-migrations-4.4.1-SNAPSHOT
+<pre class="CodeRay highlight"><code data-lang="bash">curl -LO https://github.com/michael-simons/neo4j-migrations/releases/download/4.5.0-SNAPSHOT/neo4j-migrations-4.5.0-SNAPSHOT.zip
+unzip neo4j-migrations-4.5.0-SNAPSHOT.zip
+cd neo4j-migrations-4.5.0-SNAPSHOT
 mkdir -p my-migrations/some/migrations
 cat &lt;&lt;EOT &gt;&gt; my-migrations/some/migrations/V001__MyFirstMigration.java
 package some.migrations;
@@ -3035,7 +3107,7 @@ We do add this here for completeness, but we do think that Java-based migrations
 <div class="sect2">
 <h3 id="usage_core"><a class="anchor" href="#usage_core"></a>4.3. Core API</h3>
 <div class="paragraph">
-<p>We publish the Java-API-Docs here: <a href="https://michael-simons.github.io/neo4j-migrations/main/site/neo4j-migrations/apidocs/index.html">Neo4j Migrations (Core) 4.4.1-SNAPSHOT API</a>.
+<p>We publish the Java-API-Docs here: <a href="https://michael-simons.github.io/neo4j-migrations/main/site/neo4j-migrations/apidocs/index.html">Neo4j Migrations (Core) 4.5.0-SNAPSHOT API</a>.
 Follow the instructions for your favorite dependency management tool to get hold of the core API as described in <a href="#download_core">download</a>.</p>
 </div>
 <div class="paragraph">
@@ -3175,7 +3247,7 @@ Declare the following dependency in your Spring Boot application:</p>
 <pre class="CodeRay highlight"><code data-lang="xml"><span class="tag">&lt;dependency&gt;</span>
     <span class="tag">&lt;groupId&gt;</span>eu.michael-simons.neo4j<span class="tag">&lt;/groupId&gt;</span>
     <span class="tag">&lt;artifactId&gt;</span>neo4j-migrations-spring-boot-starter<span class="tag">&lt;/artifactId&gt;</span>
-    <span class="tag">&lt;version&gt;</span>4.4.1-SNAPSHOT<span class="tag">&lt;/version&gt;</span>
+    <span class="tag">&lt;version&gt;</span>4.5.0-SNAPSHOT<span class="tag">&lt;/version&gt;</span>
 <span class="tag">&lt;/dependency&gt;</span></code></pre>
 </div>
 </div>
@@ -3557,7 +3629,7 @@ Declare the following dependency in your Quarkus application:</p>
 <pre class="CodeRay highlight"><code data-lang="xml"><span class="tag">&lt;dependency&gt;</span>
     <span class="tag">&lt;groupId&gt;</span>eu.michael-simons.neo4j<span class="tag">&lt;/groupId&gt;</span>
     <span class="tag">&lt;artifactId&gt;</span>neo4j-migrations-quarkus<span class="tag">&lt;/artifactId&gt;</span>
-    <span class="tag">&lt;version&gt;</span>4.4.1-SNAPSHOT<span class="tag">&lt;/version&gt;</span>
+    <span class="tag">&lt;version&gt;</span>4.5.0-SNAPSHOT<span class="tag">&lt;/version&gt;</span>
 <span class="tag">&lt;/dependency&gt;</span></code></pre>
 </div>
 </div>
@@ -3656,7 +3728,7 @@ a detailed list of all goals and configuration option as well as the default lif
 <pre class="CodeRay highlight"><code data-lang="xml"><span class="tag">&lt;plugin&gt;</span>
     <span class="tag">&lt;groupId&gt;</span>eu.michael-simons.neo4j<span class="tag">&lt;/groupId&gt;</span>
     <span class="tag">&lt;artifactId&gt;</span>neo4j-migrations-maven-plugin<span class="tag">&lt;/artifactId&gt;</span>
-    <span class="tag">&lt;version&gt;</span>4.4.1-SNAPSHOT<span class="tag">&lt;/version&gt;</span>
+    <span class="tag">&lt;version&gt;</span>4.5.0-SNAPSHOT<span class="tag">&lt;/version&gt;</span>
     <span class="tag">&lt;executions&gt;</span>
         <span class="tag">&lt;execution&gt;</span>
             <span class="tag">&lt;configuration&gt;</span>
@@ -4973,7 +5045,7 @@ The type mappings are not consulted when migrating constraint-backing indexes.</
 <pre class="CodeRay highlight"><code data-lang="xml"><span class="tag">&lt;dependency&gt;</span>
     <span class="tag">&lt;groupId&gt;</span>eu.michael-simons.neo4j<span class="tag">&lt;/groupId&gt;</span>
     <span class="tag">&lt;artifactId&gt;</span>neo4j-migrations-annotation-processor<span class="tag">&lt;/artifactId&gt;</span>
-    <span class="tag">&lt;version&gt;</span>4.4.1-SNAPSHOT<span class="tag">&lt;/version&gt;</span>
+    <span class="tag">&lt;version&gt;</span>4.5.0-SNAPSHOT<span class="tag">&lt;/version&gt;</span>
 <span class="tag">&lt;/dependency&gt;</span></code></pre>
 </div>
 </div>
@@ -4991,7 +5063,7 @@ The type mappings are not consulted when migrating constraint-backing indexes.</
             <span class="tag">&lt;annotationProcessorPath&gt;</span>
                 <span class="tag">&lt;groupId&gt;</span>eu.michael-simons.neo4j<span class="tag">&lt;/groupId&gt;</span>
                 <span class="tag">&lt;artifactId&gt;</span>neo4j-migrations-annotation-processor<span class="tag">&lt;/artifactId&gt;</span>
-                <span class="tag">&lt;version&gt;</span>4.4.1-SNAPSHOT<span class="tag">&lt;/version&gt;</span>
+                <span class="tag">&lt;version&gt;</span>4.5.0-SNAPSHOT<span class="tag">&lt;/version&gt;</span>
             <span class="tag">&lt;/annotationProcessorPath&gt;</span>
         <span class="tag">&lt;/annotationProcessorPaths&gt;</span>
         <span class="tag">&lt;compilerArgs&gt;</span>
@@ -5109,7 +5181,7 @@ Our recommended approach is to use <code>javac</code> directly and script it&#82
 <pre class="CodeRay highlight"><code data-lang="xml"><span class="tag">&lt;dependency&gt;</span>
     <span class="tag">&lt;groupId&gt;</span>eu.michael-simons.neo4j<span class="tag">&lt;/groupId&gt;</span>
     <span class="tag">&lt;artifactId&gt;</span>neo4j-migrations-annotation-catalog<span class="tag">&lt;/artifactId&gt;</span>
-    <span class="tag">&lt;version&gt;</span>4.4.1-SNAPSHOT<span class="tag">&lt;/version&gt;</span>
+    <span class="tag">&lt;version&gt;</span>4.5.0-SNAPSHOT<span class="tag">&lt;/version&gt;</span>
 <span class="tag">&lt;/dependency&gt;</span></code></pre>
 </div>
 </div>
@@ -5150,15 +5222,15 @@ Our recommended approach is to use <code>javac</code> directly and script it&#82
 </div>
 <div class="dlist">
 <dl>
-<dt class="hdlist1"><code>neo4j-migrations-4.4.1-SNAPSHOT.jar</code></dt>
+<dt class="hdlist1"><code>neo4j-migrations-4.5.0-SNAPSHOT.jar</code></dt>
 <dd>
 <p>Needed to generate the catalogs</p>
 </dd>
-<dt class="hdlist1"><code>neo4j-migrations-annotation-processor-api-4.4.1-SNAPSHOT.jar</code></dt>
+<dt class="hdlist1"><code>neo4j-migrations-annotation-processor-api-4.5.0-SNAPSHOT.jar</code></dt>
 <dd>
 <p>Contains the API and built-in annotations</p>
 </dd>
-<dt class="hdlist1"><code>neo4j-migrations-annotation-processor-4.4.1-SNAPSHOT.jar</code> </dt>
+<dt class="hdlist1"><code>neo4j-migrations-annotation-processor-4.5.0-SNAPSHOT.jar</code> </dt>
 <dd>
 <p>The processor itself</p>
 </dd>
@@ -5176,7 +5248,7 @@ Our recommended approach is to use <code>javac</code> directly and script it&#82
 <div class="title">Listing 57. Generating a catalog from Neo4j-OGM entities</div>
 <div class="content">
 <pre class="CodeRay highlight"><code data-lang="bash">javac -proc:only \
--processorpath neo4j-migrations-4.4.1-SNAPSHOT.jar:neo4j-migrations-annotation-processor-api-4.4.1-SNAPSHOT.jar:neo4j-migrations-annotation-processor-4.4.1-SNAPSHOT.jar \
+-processorpath neo4j-migrations-4.5.0-SNAPSHOT.jar:neo4j-migrations-annotation-processor-api-4.5.0-SNAPSHOT.jar:neo4j-migrations-annotation-processor-4.5.0-SNAPSHOT.jar \
 -Aorg.neo4j.migrations.catalog_generator.output_dir=output \
 -Aorg.neo4j.migrations.catalog_generator.default_catalog_name=V01__Create_OGM_schema.xml \
 -cp neo4j-ogm-core-4.0.0.jar \
@@ -5193,7 +5265,7 @@ extensions/neo4j-migrations-annotation-processing/processor/src/test/java/ac/sim
 <div class="title">Listing 58. Generating a catalog from Neo4j-OGM entities</div>
 <div class="content">
 <pre class="CodeRay highlight"><code data-lang="bash">javac -proc:only \
--processorpath neo4j-migrations-4.4.1-SNAPSHOT.jar:neo4j-migrations-annotation-processor-api-4.4.1-SNAPSHOT.jar:neo4j-migrations-annotation-processor-4.4.1-SNAPSHOT.jar \
+-processorpath neo4j-migrations-4.5.0-SNAPSHOT.jar:neo4j-migrations-annotation-processor-api-4.5.0-SNAPSHOT.jar:neo4j-migrations-annotation-processor-4.5.0-SNAPSHOT.jar \
 -Aorg.neo4j.migrations.catalog_generator.output_dir=output \
 -Aorg.neo4j.migrations.catalog_generator.default_catalog_name=V01__Create_SDN6_schema.xml \
 -cp apiguardian-api-1.1.2.jar:spring-data-commons-2.7.2.jar:spring-data-neo4j-6.3.2.jar \
@@ -5210,10 +5282,10 @@ extensions/neo4j-migrations-annotation-processing/processor/src/test/java/ac/sim
 <div class="title">Listing 59. Generating a catalog from plain annotated classes</div>
 <div class="content">
 <pre class="CodeRay highlight"><code data-lang="bash">javac -proc:only \
--processorpath neo4j-migrations-4.4.1-SNAPSHOT.jar:neo4j-migrations-annotation-processor-api-4.4.1-SNAPSHOT.jar:neo4j-migrations-annotation-processor-4.4.1-SNAPSHOT.jar \
+-processorpath neo4j-migrations-4.5.0-SNAPSHOT.jar:neo4j-migrations-annotation-processor-api-4.5.0-SNAPSHOT.jar:neo4j-migrations-annotation-processor-4.5.0-SNAPSHOT.jar \
 -Aorg.neo4j.migrations.catalog_generator.output_dir=output \
 -Aorg.neo4j.migrations.catalog_generator.default_catalog_name=R01__Create_annotated_schema.xml \
--cp neo4j-migrations-annotation-catalog-4.4.1-SNAPSHOT \
+-cp neo4j-migrations-annotation-catalog-4.5.0-SNAPSHOT \
 extensions/neo4j-migrations-annotation-processing/processor/src/test/java/ac/simons/neo4j/migrations/annotations/proc/catalog/valid/CoffeeBeanPure*</code></pre>
 </div>
 </div>
@@ -5466,7 +5538,7 @@ dependency:</p>
 <pre class="CodeRay highlight"><code data-lang="xml"><span class="tag">&lt;dependency&gt;</span>
     <span class="tag">&lt;groupId&gt;</span>eu.michael-simons.neo4j<span class="tag">&lt;/groupId&gt;</span>
     <span class="tag">&lt;artifactId&gt;</span>neo4j-migrations-formats-adoc<span class="tag">&lt;/artifactId&gt;</span>
-    <span class="tag">&lt;version&gt;</span>4.4.1-SNAPSHOT<span class="tag">&lt;/version&gt;</span>
+    <span class="tag">&lt;version&gt;</span>4.5.0-SNAPSHOT<span class="tag">&lt;/version&gt;</span>
 <span class="tag">&lt;/dependency&gt;</span></code></pre>
 </div>
 </div>
@@ -5477,7 +5549,7 @@ dependency:</p>
 <div class="title">Listing 62. AsciiDoctor extension as Gradle dependency</div>
 <div class="content">
 <pre class="CodeRay highlight"><code data-lang="groovy">dependencies {
-    implementation <span class="string"><span class="delimiter">'</span><span class="content">eu.michael-simons.neo4j:neo4j-migrations-formats-adoc:4.4.1-SNAPSHOT</span><span class="delimiter">'</span></span>
+    implementation <span class="string"><span class="delimiter">'</span><span class="content">eu.michael-simons.neo4j:neo4j-migrations-formats-adoc:4.5.0-SNAPSHOT</span><span class="delimiter">'</span></span>
 }</code></pre>
 </div>
 </div>
@@ -5485,19 +5557,19 @@ dependency:</p>
 <p>And that&#8217;s all.</p>
 </div>
 <div class="paragraph">
-<p>For the CLI, you should download the <code>-all</code> artifact from Maven Central: <a href="https://repo.maven.apache.org/maven2/eu/michael-simons/neo4j/neo4j-migrations-formats-adoc/4.4.1-SNAPSHOT/neo4j-migrations-formats-adoc-4.4.1-SNAPSHOT-all.jar">neo4j-migrations-formats-adoc-4.4.1-SNAPSHOT-all.jar</a>
-This will work only with the JVM based CLI version, which is available <a href="https://github.com/michael-simons/neo4j-migrations/releases/download/4.4.1-SNAPSHOT/neo4j-migrations-4.4.1-SNAPSHOT.zip">here</a>.</p>
+<p>For the CLI, you should download the <code>-all</code> artifact from Maven Central: <a href="https://repo.maven.apache.org/maven2/eu/michael-simons/neo4j/neo4j-migrations-formats-adoc/4.5.0-SNAPSHOT/neo4j-migrations-formats-adoc-4.5.0-SNAPSHOT-all.jar">neo4j-migrations-formats-adoc-4.5.0-SNAPSHOT-all.jar</a>
+This will work only with the JVM based CLI version, which is available <a href="https://github.com/michael-simons/neo4j-migrations/releases/download/4.5.0-SNAPSHOT/neo4j-migrations-4.5.0-SNAPSHOT.zip">here</a>.</p>
 </div>
 <div class="paragraph">
 <p>A full example looks like this:</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="CodeRay highlight"><code data-lang="console">curl -LO https://github.com/michael-simons/neo4j-migrations/releases/download/4.4.1-SNAPSHOT/neo4j-migrations-4.4.1-SNAPSHOT.zip
-curl -LO https://repo.maven.apache.org/maven2/eu/michael-simons/neo4j/neo4j-migrations-formats-adoc/4.4.1-SNAPSHOT/neo4j-migrations-formats-adoc-4.4.1-SNAPSHOT-all.jar
-unzip neo4j-migrations-4.4.1-SNAPSHOT.zip
-cd neo4j-migrations-4.4.1-SNAPSHOT
-CLASSPATH_PREFIX=../neo4j-migrations-formats-adoc-4.4.1-SNAPSHOT-all.jar \
+<pre class="CodeRay highlight"><code data-lang="console">curl -LO https://github.com/michael-simons/neo4j-migrations/releases/download/4.5.0-SNAPSHOT/neo4j-migrations-4.5.0-SNAPSHOT.zip
+curl -LO https://repo.maven.apache.org/maven2/eu/michael-simons/neo4j/neo4j-migrations-formats-adoc/4.5.0-SNAPSHOT/neo4j-migrations-formats-adoc-4.5.0-SNAPSHOT-all.jar
+unzip neo4j-migrations-4.5.0-SNAPSHOT.zip
+cd neo4j-migrations-4.5.0-SNAPSHOT
+CLASSPATH_PREFIX=../neo4j-migrations-formats-adoc-4.5.0-SNAPSHOT-all.jar \
   bin/neo4j-migrations --password secret \
   --location file:///path/to/neo4j/adoc-migrations \
   info</code></pre>
@@ -5558,7 +5630,7 @@ dependency:</p>
 <pre class="CodeRay highlight"><code data-lang="xml"><span class="tag">&lt;dependency&gt;</span>
     <span class="tag">&lt;groupId&gt;</span>eu.michael-simons.neo4j<span class="tag">&lt;/groupId&gt;</span>
     <span class="tag">&lt;artifactId&gt;</span>neo4j-migrations-formats-markdown<span class="tag">&lt;/artifactId&gt;</span>
-    <span class="tag">&lt;version&gt;</span>4.4.1-SNAPSHOT<span class="tag">&lt;/version&gt;</span>
+    <span class="tag">&lt;version&gt;</span>4.5.0-SNAPSHOT<span class="tag">&lt;/version&gt;</span>
 <span class="tag">&lt;/dependency&gt;</span></code></pre>
 </div>
 </div>
@@ -5569,7 +5641,7 @@ dependency:</p>
 <div class="title">Listing 64. AsciiDoctor extension as Gradle dependency</div>
 <div class="content">
 <pre class="CodeRay highlight"><code data-lang="groovy">dependencies {
-    implementation <span class="string"><span class="delimiter">'</span><span class="content">eu.michael-simons.neo4j:neo4j-migrations-formats-markdown:4.4.1-SNAPSHOT</span><span class="delimiter">'</span></span>
+    implementation <span class="string"><span class="delimiter">'</span><span class="content">eu.michael-simons.neo4j:neo4j-migrations-formats-markdown:4.5.0-SNAPSHOT</span><span class="delimiter">'</span></span>
 }</code></pre>
 </div>
 </div>
@@ -5577,19 +5649,19 @@ dependency:</p>
 <p>And that&#8217;s all.</p>
 </div>
 <div class="paragraph">
-<p>For the CLI, you should download the <code>-all</code> artifact from Maven Central: <a href="https://repo.maven.apache.org/maven2/eu/michael-simons/neo4j/neo4j-migrations-formats-markdown/4.4.1-SNAPSHOT/neo4j-migrations-formats-markdown-4.4.1-SNAPSHOT-all.jar">neo4j-migrations-formats-markdown-4.4.1-SNAPSHOT-all.jar</a>
-This will work only with the JVM based CLI version, which is available <a href="https://github.com/michael-simons/neo4j-migrations/releases/download/4.4.1-SNAPSHOT/neo4j-migrations-4.4.1-SNAPSHOT.zip">here</a>.</p>
+<p>For the CLI, you should download the <code>-all</code> artifact from Maven Central: <a href="https://repo.maven.apache.org/maven2/eu/michael-simons/neo4j/neo4j-migrations-formats-markdown/4.5.0-SNAPSHOT/neo4j-migrations-formats-markdown-4.5.0-SNAPSHOT-all.jar">neo4j-migrations-formats-markdown-4.5.0-SNAPSHOT-all.jar</a>
+This will work only with the JVM based CLI version, which is available <a href="https://github.com/michael-simons/neo4j-migrations/releases/download/4.5.0-SNAPSHOT/neo4j-migrations-4.5.0-SNAPSHOT.zip">here</a>.</p>
 </div>
 <div class="paragraph">
 <p>A full example looks like this:</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="CodeRay highlight"><code data-lang="console">curl -LO https://github.com/michael-simons/neo4j-migrations/releases/download/4.4.1-SNAPSHOT/neo4j-migrations-4.4.1-SNAPSHOT.zip
-curl -LO https://repo.maven.apache.org/maven2/eu/michael-simons/neo4j/neo4j-migrations-formats-markdown/4.4.1-SNAPSHOT/neo4j-migrations-formats-markdown-4.4.1-SNAPSHOT-all.jar
-unzip neo4j-migrations-4.4.1-SNAPSHOT.zip
-cd neo4j-migrations-4.4.1-SNAPSHOT
-CLASSPATH_PREFIX=../neo4j-migrations-formats-markdown-4.4.1-SNAPSHOT-all.jar \
+<pre class="CodeRay highlight"><code data-lang="console">curl -LO https://github.com/michael-simons/neo4j-migrations/releases/download/4.5.0-SNAPSHOT/neo4j-migrations-4.5.0-SNAPSHOT.zip
+curl -LO https://repo.maven.apache.org/maven2/eu/michael-simons/neo4j/neo4j-migrations-formats-markdown/4.5.0-SNAPSHOT/neo4j-migrations-formats-markdown-4.5.0-SNAPSHOT-all.jar
+unzip neo4j-migrations-4.5.0-SNAPSHOT.zip
+cd neo4j-migrations-4.5.0-SNAPSHOT
+CLASSPATH_PREFIX=../neo4j-migrations-formats-markdown-4.5.0-SNAPSHOT-all.jar \
   bin/neo4j-migrations --password secret \
   --location file:///path/to/neo4j/markdown-migrations \
   info</code></pre>
@@ -5623,7 +5695,7 @@ Database: neo4j
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-28 09:27:41 UTC
+Last updated 2026-12-28 11:49:43 UTC
 </div>
 </div>
 </body>

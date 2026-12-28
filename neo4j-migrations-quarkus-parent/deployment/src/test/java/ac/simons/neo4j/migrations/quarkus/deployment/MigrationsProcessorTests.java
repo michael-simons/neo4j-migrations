@@ -160,4 +160,40 @@ class MigrationsProcessorTests {
 
 	}
 
+	@Nested
+	class ResourceWatching {
+
+		@Test
+		void shouldMatchSupportedFilesInClasspathLocations() {
+
+			var predicate = MigrationsProcessor.isResourceBasedMigration(ResourceBasedMigrationProvider.unique(),
+					List.of("classpath:static", "/also/", "file:///external"));
+
+			assertThat(predicate).accepts("static/V1__New.cypher", "static/nested/V1__New.CYPHER", "also/V2__New.xml",
+					"static/afterMigrate.cypher");
+			assertThat(predicate).rejects("static/readme.txt", "static-other/V1__New.cypher", "V1__New.cypher",
+					"other/static/V1__New.cypher", "external/V1__New.cypher", "/external/V1__New.cypher");
+		}
+
+		@Test
+		void shouldMatchEverythingSupportedInRoot() {
+
+			var predicate = MigrationsProcessor.isResourceBasedMigration(ResourceBasedMigrationProvider.unique(),
+					List.of("classpath:/"));
+
+			assertThat(predicate).accepts("V1__New.cypher", "static/V1__New.cypher");
+			assertThat(predicate).rejects("application.properties");
+		}
+
+		@Test
+		void shouldMatchNothingWithoutLocations() {
+
+			var predicate = MigrationsProcessor.isResourceBasedMigration(ResourceBasedMigrationProvider.unique(),
+					List.of());
+
+			assertThat(predicate).rejects("V1__New.cypher", "neo4j/migrations/V1__New.cypher");
+		}
+
+	}
+
 }

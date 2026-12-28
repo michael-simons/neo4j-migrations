@@ -776,6 +776,18 @@ outside the classpath
 An alternative approach to that is using the CLI in a sidecar container, pointing to the dynamic location and keep applying
 database migrations outside the application itself.
 
+=== Dev mode
+
+In dev mode, the application restarts when a script-based migration or callback inside one of the classpath locations configured
+via `org.neo4j.migrations.locations-to-scan` is added, changed or deleted. As with all live reloads in Quarkus, changes are detected
+with the next HTTP request or when a restart is triggered from the console. Pending migrations are applied during that restart,
+unless `org.neo4j.migrations.enabled` is set to `false`.
+
+Locations in the file system, including `org.neo4j.migrations.external-locations`, are not watched.
+
+NOTE: Changing a migration that has already been applied changes its checksum, and the restart will fail validation.
+Use a new version or a xref:concepts.adoc#concepts_naming-conventions_migration_scripts[repeatable migration] instead, or start with a fresh development database.
+
 === Dev Services integration
 
 Neo4j-Migrations will appear as a tile in the Quarkus Dev UI under http://localhost:8080/q/dev/.

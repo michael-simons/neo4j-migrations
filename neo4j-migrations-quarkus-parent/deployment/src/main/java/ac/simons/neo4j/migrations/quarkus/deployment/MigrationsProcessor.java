@@ -37,6 +37,7 @@ import ac.simons.neo4j.migrations.quarkus.runtime.StaticJavaBasedMigrationDiscov
 import io.quarkus.deployment.annotations.BuildStep;
 import io.quarkus.deployment.builditem.CombinedIndexBuildItem;
 import io.quarkus.deployment.builditem.FeatureBuildItem;
+import io.quarkus.deployment.builditem.HotDeploymentWatchedFileBuildItem;
 import io.quarkus.deployment.builditem.nativeimage.NativeImageResourceBuildItem;
 import io.quarkus.deployment.builditem.nativeimage.ReflectiveClassBuildItem;
 import io.quarkus.deployment.builditem.nativeimage.ServiceProviderBuildItem;
@@ -89,31 +90,14 @@ public class MigrationsProcessor {
 		}
 
 		var resourcesFound = new HashSet<ResourceWrapper>();
-		var allSupportedExtensions = providers.stream()
-			.map(ResourceBasedMigrationProvider::getExtension)
-			.map(ext -> "." + ext)
-			.collect(Collectors.toSet());
-
-		Predicate<Path> isSupportedFile = path -> {
-			if (!Files.isRegularFile(path)) {
-				return false;
-			}
-			var fileName = path.getFileName().toString().toLowerCase(Locale.ROOT);
-			return allSupportedExtensions.stream().anyMatch(fileName::endsWith);
-		};
+		var hasSupportedExtension = hasSupportedExtension(providers);
+		Predicate<Path> isSupportedFile = path -> Files.isRegularFile(path)
+				&& hasSupportedExtension.test(path.getFileName().toString());
 
 		// This piece is deliberately not using the streams due to the heckmeck with
 		// catching IOExceptions
 		// and to avoid allocations of several sets.
-		for (var value : locationsToScan) {
-			var location = Location.of(value);
-			if (location.getType() != Location.LocationType.CLASSPATH) {
-				continue;
-			}
-			var name = location.getName();
-			if (name.startsWith("/")) {
-				name = name.substring(1);
-			}
+		for (var name : getClasspathLocations(locationsToScan)) {
 			var rootPath = Path.of(name);
 			ClassPathUtils.consumeAsPaths(name, rootResource -> {
 				try (var paths = Files.walk(rootResource)) {
@@ -137,6 +121,52 @@ public class MigrationsProcessor {
 		}
 
 		return resourcesFound;
+	}
+
+	/**
+	 * Creates a predicate matching all resources that would be found by
+	 * {@link #findResourceBasedMigrations(Collection, Collection)}, but based only on
+	 * their path, so that it matches resources that don't exist yet, too.
+	 * @param providers the providers defining the supported extensions
+	 * @param locationsToScan the configured locations, only classpath locations are
+	 * considered
+	 * @return a predicate for paths relative to a resource root, separated by {@code /}
+	 */
+	static Predicate<String> isResourceBasedMigration(Collection<ResourceBasedMigrationProvider> providers,
+			Collection<String> locationsToScan) {
+
+		var hasSupportedExtension = hasSupportedExtension(providers);
+		var prefixes = getClasspathLocations(locationsToScan).stream()
+			.map(name -> (name.isEmpty() || name.endsWith("/")) ? name : name + "/")
+			.toList();
+		return path -> hasSupportedExtension.test(path) && prefixes.stream().anyMatch(path::startsWith);
+	}
+
+	private static Predicate<String> hasSupportedExtension(Collection<ResourceBasedMigrationProvider> providers) {
+
+		var allSupportedExtensions = providers.stream()
+			.map(ResourceBasedMigrationProvider::getExtension)
+			.map(ext -> "." + ext)
+			.collect(Collectors.toSet());
+		return name -> {
+			var lowerCaseName = name.toLowerCase(Locale.ROOT);
+			return allSupportedExtensions.stream().anyMatch(lowerCaseName::endsWith);
+		};
+	}
+
+	/**
+	 * Selects and normalizes the classpath locations.
+	 * @param locationsToScan the configured locations
+	 * @return the names of all classpath locations, without a leading slash
+	 */
+	private static List<String> getClasspathLocations(Collection<String> locationsToScan) {
+
+		return locationsToScan.stream()
+			.map(Location::of)
+			.filter(location -> location.getType() == Location.LocationType.CLASSPATH)
+			.map(Location::getName)
+			.map(name -> name.startsWith("/") ? name.substring(1) : name)
+			.toList();
 	}
 
 	@BuildStep
@@ -182,6 +212,23 @@ public class MigrationsProcessor {
 		var providers = ResourceBasedMigrationProvider.unique();
 		var resourcesFoundDuringBuild = findResourceBasedMigrations(providers, buildTimeProperties.locationsToScan());
 		return new ClasspathResourceScannerBuildItem(StaticClasspathResourceScanner.of(resourcesFoundDuringBuild));
+	}
+
+	/**
+	 * Restarts the application in dev mode when a migration or callback inside the
+	 * classpath locations is added, changed or deleted. A restart is required, as the
+	 * resources are discovered during build time.
+	 * @param buildTimeProperties needed for the locations to watch
+	 * @return the files to watch
+	 */
+	@BuildStep
+	@SuppressWarnings("unused")
+	HotDeploymentWatchedFileBuildItem watchMigrations(MigrationsBuildTimeProperties buildTimeProperties) {
+
+		return HotDeploymentWatchedFileBuildItem.builder()
+			.setLocationPredicate(isResourceBasedMigration(ResourceBasedMigrationProvider.unique(),
+					buildTimeProperties.locationsToScan()))
+			.build();
 	}
 
 	@BuildStep

@@ -126,7 +126,7 @@ public final class Constraint extends AbstractCatalogItem<Constraint.Type> {
 		Value descriptionValue = row.get("description");
 		Value nameValue = row.get("name");
 		if (descriptionValue != Values.NULL) {
-			String name = (nameValue != Values.NULL) ? nameValue.asString() : null;
+			String name = nameValue.isNull() ? null : nameValue.asString();
 			return parse(descriptionValue.asString(), name);
 		}
 

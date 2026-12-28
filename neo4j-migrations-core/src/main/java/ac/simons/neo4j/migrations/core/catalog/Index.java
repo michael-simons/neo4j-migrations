@@ -182,11 +182,11 @@ public final class Index extends AbstractCatalogItem<Index.Type> {
 			labelsOrTypes = row.get(TOKEN_NAMES).asList(Value::asString);
 		}
 
-		String name = !row.get(NAME_KEYS[0]).isNull() ? row.get(NAME_KEYS[0]).asString()
-				: row.get(NAME_KEYS[1]).asString();
+		String name = row.get(NAME_KEYS[0]).isNull() ? row.get(NAME_KEYS[1]).asString()
+				: row.get(NAME_KEYS[0]).asString();
 
 		String indexType = row.get(INDEX_TYPE_KEY).asString();
-		String entityType = !row.get(ENTITY_TYPE_KEY).isNull() ? row.get(ENTITY_TYPE_KEY).asString() : "NODE";
+		String entityType = row.get(ENTITY_TYPE_KEY).isNull() ? "NODE" : row.get(ENTITY_TYPE_KEY).asString();
 		List<String> properties = row.get(PROPERTIES_KEY).isNull() // lookup index
 				? Collections.emptyList() : row.get(PROPERTIES_KEY).asList(Value::asString);
 		TargetEntityType targetEntityType = TargetEntityType.valueOf(entityType);

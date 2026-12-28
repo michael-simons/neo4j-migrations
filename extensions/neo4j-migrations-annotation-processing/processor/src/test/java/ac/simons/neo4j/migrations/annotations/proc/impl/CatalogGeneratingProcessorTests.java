@@ -61,6 +61,8 @@ class CatalogGeneratingProcessorTests {
 	 */
 	private static final PathMatchingResourcePatternResolver resourceResolver = new PathMatchingResourcePatternResolver();
 
+	// Sonar confuses the compile-testing class with the removed java.lang.Compiler
+	@SuppressWarnings("squid:S5738")
 	static Compiler getCompiler(Object... options) {
 
 		String ts = "-A" + CatalogGeneratingProcessor.OPTION_TIMESTAMP + "=2022-09-21T21:21:00+01:00";

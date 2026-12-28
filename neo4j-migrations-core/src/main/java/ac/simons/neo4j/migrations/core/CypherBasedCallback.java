@@ -77,8 +77,8 @@ final class CypherBasedCallback implements Callback {
 		LOGGER.log(Level.FINE, "Invoking \"{0}\" on {1}",
 				new Object[] { this.cypherResource.getIdentifier(), event.getPhase() });
 
-		UnaryOperator<SessionConfig.Builder> sessionCustomizer = (event.getPhase() != LifecyclePhase.BEFORE_FIRST_USE)
-				? UnaryOperator.identity() : builder -> SessionConfig.builder().withDefaultAccessMode(AccessMode.WRITE);
+		UnaryOperator<SessionConfig.Builder> sessionCustomizer = (event.getPhase() == LifecyclePhase.BEFORE_FIRST_USE)
+				? builder -> SessionConfig.builder().withDefaultAccessMode(AccessMode.WRITE) : UnaryOperator.identity();
 		DefaultCypherResource.executeIn(this.cypherResource, event.getContext(), sessionCustomizer);
 	}
 

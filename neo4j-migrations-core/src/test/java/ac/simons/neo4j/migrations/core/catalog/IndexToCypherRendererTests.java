@@ -375,6 +375,7 @@ class IndexToCypherRendererTests {
 	@MethodSource("shouldRenderSimpleCompositeIndexCreation")
 	@MethodSource("shouldRenderIdempotentIndexCreation")
 	@MethodSource("shouldRenderUnnamedCompositeIndexDrop")
+	@MethodSource("shouldRenderNamedIndexCreation")
 	void shouldRenderCompositeIndexesProper(String serverVersion, boolean named, Neo4jEdition edition,
 			Operator operator, boolean idempotent, String expected) {
 
@@ -405,19 +406,6 @@ class IndexToCypherRendererTests {
 				}))))
 			.isEqualTo(
 					"CREATE INDEX title_idx FOR (n:Book) ON (n.title) OPTIONS {`indexConfig`: {`spatial.cartesian.min`: [-1000000.0, -1000000.0], `spatial.wgs-84.min`: [-180.0, -90.0], `spatial.wgs-84.max`: [180.0, 90.0], `spatial.cartesian.max`: [1000000.0, 1000000.0], `spatial.wgs-84-3d.max`: [180.0, 90.0, 1000000.0], `spatial.cartesian-3d.min`: [-1000000.0, -1000000.0, -1000000.0], `spatial.cartesian-3d.max`: [1000000.0, 1000000.0, 1000000.0], `spatial.wgs-84-3d.min`: [-180.0, -90.0, -1000000.0]}, `indexProvider`: \"native-btree-1.0\"}");
-	}
-
-	@ParameterizedTest
-	@MethodSource
-	void shouldRenderNamedIndexCreation(String serverVersion, boolean named, Neo4jEdition edition, Operator operator,
-			boolean idempotent, String expected) {
-
-		RenderConfig renderConfig = new RenderConfig(Neo4jVersion.of(serverVersion), edition, operator, idempotent);
-		Index index = new Index(named ? "index_name" : null, Index.Type.PROPERTY, TargetEntityType.NODE,
-				Collections.singleton("Person"), Arrays.asList("age", "country"));
-
-		Renderer<Index> renderer = Renderer.get(Renderer.Format.CYPHER, Index.class);
-		assertThat(renderer.render(index, renderConfig)).isEqualTo(expected);
 	}
 
 	@ParameterizedTest
@@ -494,20 +482,8 @@ class IndexToCypherRendererTests {
 	@ParameterizedTest
 	@MethodSource("shouldRenderRelationshipCompositeIndexCreate")
 	@MethodSource("shouldRenderRelationshipIdempotentCompositeIndexCreate")
+	@MethodSource("shouldRenderRelationshipIdempotentIndexDrop")
 	void shouldRenderRelationshipCompositeIndexesProper(String serverVersion, boolean named, Neo4jEdition edition,
-			Operator operator, boolean idempotent, String expected) {
-
-		RenderConfig renderConfig = new RenderConfig(Neo4jVersion.of(serverVersion), edition, operator, idempotent);
-		Index index = new Index(named ? "index_name" : null, Index.Type.PROPERTY, TargetEntityType.RELATIONSHIP,
-				Collections.singleton("TYPE_NAME"), Arrays.asList("propertyName_1", "propertyName_2"));
-
-		Renderer<Index> renderer = Renderer.get(Renderer.Format.CYPHER, Index.class);
-		assertThat(renderer.render(index, renderConfig)).isEqualTo(expected);
-	}
-
-	@ParameterizedTest
-	@MethodSource
-	void shouldRenderRelationshipIdempotentIndexDrop(String serverVersion, boolean named, Neo4jEdition edition,
 			Operator operator, boolean idempotent, String expected) {
 
 		RenderConfig renderConfig = new RenderConfig(Neo4jVersion.of(serverVersion), edition, operator, idempotent);

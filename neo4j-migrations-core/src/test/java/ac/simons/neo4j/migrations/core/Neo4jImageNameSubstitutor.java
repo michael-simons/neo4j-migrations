@@ -28,7 +28,7 @@ import org.testcontainers.utility.ImageNameSubstitutor;
  */
 public final class Neo4jImageNameSubstitutor extends ImageNameSubstitutor {
 
-	private final Set<String> OFFICIALLY_SUPPORTED_ON_ARM = Set.of("4.4", "5", "2025", "2026");
+	private static final Set<String> OFFICIALLY_SUPPORTED_ON_ARM = Set.of("4.4", "5", "2025", "2026");
 
 	@Override
 	public DockerImageName apply(DockerImageName dockerImageName) {
@@ -36,7 +36,7 @@ public final class Neo4jImageNameSubstitutor extends ImageNameSubstitutor {
 		// don't change ryuk and neo4j 4.4+ coordinates
 		var isNeo4jRepo = dockerImageName.getRepository().startsWith("neo4j");
 		var versionPart = dockerImageName.getVersionPart();
-		if (!isNeo4jRepo || this.OFFICIALLY_SUPPORTED_ON_ARM.stream().anyMatch(versionPart::startsWith)) {
+		if (!isNeo4jRepo || OFFICIALLY_SUPPORTED_ON_ARM.stream().anyMatch(versionPart::startsWith)) {
 			return dockerImageName;
 		}
 		if (versionPart.startsWith("LATEST")) {

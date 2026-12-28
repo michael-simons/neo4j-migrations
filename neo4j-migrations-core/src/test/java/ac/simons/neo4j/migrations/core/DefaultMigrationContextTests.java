@@ -66,9 +66,9 @@ class DefaultMigrationContextTests {
 		Session session = mock(Session.class);
 		given(session.run("EXPLAIN CALL dbms.procedures() YIELD name RETURN count(*)"))
 			.willThrow(new ClientException(Neo4jCodes.PROCEDURE_NOT_FOUND, "n/a"));
-		var record = mock(Record.class);
-		given(record.get("value")).willReturn(Values.value("foobar"));
-		given(session.executeRead(any())).willReturn(extendedResultSummary, List.of(record));
+		var defaultDatabaseRecord = mock(Record.class);
+		given(defaultDatabaseRecord.get("value")).willReturn(Values.value("foobar"));
+		given(session.executeRead(any())).willReturn(extendedResultSummary, List.of(defaultDatabaseRecord));
 
 		Driver driver = mock(Driver.class);
 		given(driver.session()).willReturn(session);

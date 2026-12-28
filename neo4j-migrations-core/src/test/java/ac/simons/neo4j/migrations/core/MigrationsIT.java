@@ -1005,7 +1005,7 @@ class MigrationsIT extends TestBase {
 		assertThatNoException().isThrownBy(migrations::apply);
 
 		try (var session = this.driver.session()) {
-			var indexes = session.run("SHOW INDEXES yield name").list(record -> record.get("name").asString());
+			var indexes = session.run("SHOW INDEXES yield name").list(r -> r.get("name").asString());
 			assertThat(indexes).contains("repeated_at__Neo4jMigration");
 		}
 	}

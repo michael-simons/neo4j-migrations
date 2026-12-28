@@ -65,6 +65,9 @@ import org.neo4j.driver.types.Node;
 public final class Migrations {
 
 	static final Logger LOGGER = Logger.getLogger(Migrations.class.getName());
+
+	// Separate logger, so that it can be configured on its own
+	@SuppressWarnings("squid:S9436")
 	static final Logger STARTUP_LOGGER = Logger.getLogger(Migrations.class.getName() + ".Startup");
 
 	static final String PROPERTY_MIGRATION_VERSION = "version";
@@ -1006,21 +1009,22 @@ public final class Migrations {
 			uow = recordStandardMigration(previousVersion, migrationTarget, parameters);
 		}
 
+		var rewireQuery = """
+				MATCH ()-[oldRel]->(oldEnd)
+				WHERE id(oldRel) = $oldRelId
+				MATCH (inserted) WHERE id(inserted) = $insertedId
+				MERGE (inserted) -[r:MIGRATED_TO]-> (oldEnd)
+				SET r = properties(oldRel)
+				DELETE (oldRel)
+				""";
+
 		try (Session session = this.context.getSchemaSession()) {
 			session.executeWriteWithoutResult(t -> {
 				Optional<ReplacedMigration> optionalReplacedMigration = uow.execute(t);
 				Consumer<ReplacedMigration> rewire = replacedMigration -> {
-					var query = """
-							MATCH ()-[oldRel]->(oldEnd)
-							WHERE id(oldRel) = $oldRelId
-							MATCH (inserted) WHERE id(inserted) = $insertedId
-							MERGE (inserted) -[r:MIGRATED_TO]-> (oldEnd)
-							SET r = properties(oldRel)
-							DELETE (oldRel)
-							""";
 					var parameter = Map.<String, Object>of(OLD_REL_ID, replacedMigration.oldRelId(), INSERTED_ID,
 							replacedMigration.newMigrationNodeId());
-					t.run(query, parameter).consume();
+					t.run(rewireQuery, parameter).consume();
 				};
 				optionalReplacedMigration.ifPresent(rewire);
 			});

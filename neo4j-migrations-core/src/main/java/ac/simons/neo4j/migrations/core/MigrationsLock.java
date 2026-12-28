@@ -41,7 +41,7 @@ import org.neo4j.driver.summary.SummaryCounters;
  */
 final class MigrationsLock {
 
-	static final Constraint[] REQUIRED_CONSTRAINTS = new Constraint[] {
+	static final Constraint[] REQUIRED_CONSTRAINTS = {
 			Constraint.forNode("__Neo4jMigrationsLock").named("__Neo4jMigrationsLock__has_unique_id").unique("id"),
 
 			Constraint.forNode("__Neo4jMigrationsLock")
@@ -115,8 +115,8 @@ final class MigrationsLock {
 				if (ex.getCause() instanceof Neo4jException n
 						&& "Neo.ClientError.Statement.SyntaxError".equals(n.code())) {
 					Neo4jVersion neo4jVersion = Neo4jVersion.of(cd.getServerVersion());
-					var name = session.executeRead(tx -> tx.run(((neo4jVersion != Neo4jVersion.LATEST) ? ""
-							: "CYPHER 5 ")
+					var name = session.executeRead(tx -> tx.run(((neo4jVersion == Neo4jVersion.LATEST) ? "CYPHER 5 "
+							: "")
 							+ "SHOW CONSTRAINTS YIELD * WHERE type = $type AND entityType = $entityType AND properties = $properties RETURN name",
 							Map.of("type", translation.get(constraint.getType()), "entityType",
 									constraint.getTargetEntityType().name(), "properties", constraint.getProperties()))

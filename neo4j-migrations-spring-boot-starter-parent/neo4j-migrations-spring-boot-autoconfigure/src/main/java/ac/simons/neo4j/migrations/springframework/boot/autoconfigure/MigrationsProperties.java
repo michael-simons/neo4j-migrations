@@ -54,7 +54,7 @@ public class MigrationsProperties {
 	/**
 	 * Locations of migrations scripts.
 	 */
-	private String[] locationsToScan = new String[] { Defaults.LOCATIONS_TO_SCAN_VALUE };
+	private String[] locationsToScan = { Defaults.LOCATIONS_TO_SCAN_VALUE };
 
 	/**
 	 * The transaction mode in use (Defaults to "per migration", meaning one script is run

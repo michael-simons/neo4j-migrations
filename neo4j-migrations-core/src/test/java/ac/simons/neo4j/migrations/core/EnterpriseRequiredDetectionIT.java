@@ -52,7 +52,7 @@ class EnterpriseRequiredDetectionIT {
 			.withReuse(true);
 		neo4j.start();
 
-		Constraint[] exists = new Constraint[] { Constraint.forNode("Book").named("x").exists("isbn"),
+		Constraint[] exists = { Constraint.forNode("Book").named("x").exists("isbn"),
 				Constraint.forNode("Book").named("y").key("title"),
 				Constraint.forRelationship("PUBLISHED").named("z").exists("on") };
 		Renderer<Constraint> renderer = Renderer.get(Renderer.Format.CYPHER, Constraint.class);

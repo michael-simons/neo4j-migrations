@@ -63,23 +63,13 @@ class MigrationVersionTests {
 			V021.1__HalloWelt:021.1:HalloWelt
 			V021.1.2.4__HalloWelt:021.1.2.4:HalloWelt
 			V021_1_2_4__HalloWelt:021.1.2.4:HalloWelt
-			""")
-	void shouldHandleCorrectClassNames(String name, String value, String description) {
-
-		MigrationVersion migrationVersion;
-		migrationVersion = MigrationVersion.parse(name);
-		assertThat(migrationVersion.getValue()).isEqualTo(value);
-		assertThat(migrationVersion.getOptionalDescription()).hasValue(description);
-	}
-
-	@ParameterizedTest
-	@CsvSource(delimiter = ':', textBlock = """
 			V1__a.cypher:1:a
 			V021__HalloWelt.cypher:021:HalloWelt
 			V4711__MirFallenKeineNamenEin.cypher:4711:MirFallenKeineNamenEin
 			V4711__Ein Dateiname.cypher:4711:Ein Dateiname
 			""")
-	void shouldIgnoreCypherExtension(String name, String value, String description) {
+	void shouldHandleCorrectClassAndFileNames(String name, String value, String description) {
+
 		MigrationVersion migrationVersion;
 		migrationVersion = MigrationVersion.parse(name);
 		assertThat(migrationVersion.getValue()).isEqualTo(value);

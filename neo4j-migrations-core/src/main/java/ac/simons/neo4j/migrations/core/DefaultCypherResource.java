@@ -91,7 +91,7 @@ final class DefaultCypherResource implements CypherResource {
 	 * of now, there is no parser available that still supports periodic commit AND
 	 * concurrent transactions with all options the latter provides today in latest Neo4j.
 	 */
-	@SuppressWarnings("squid:S5852")
+	@SuppressWarnings({ "squid:S5852", "squid:S8786" })
 	private static final Pattern CALL_PATTERN = Pattern.compile(
 			"(?ims)(?<!`)([^`\\s*+]\\s*+CALL\\s*+(?:\\(.+?\\)\\s*+)?\\{.*}\\s*+(?<transactionClause>IN(?<concurrency>.+?)TRANSACTIONS)?)(?!`)");
 
@@ -354,8 +354,7 @@ final class DefaultCypherResource implements CypherResource {
 			String value = placeholders.get(key);
 			if (value == null) {
 				throw new MigrationsException(
-						"""
-								No value configured for placeholder "${nm:%s}". Please configure it via MigrationsConfig.builder().withPlaceholders() or via the environment variable "%s%s"."""
+						"No value configured for placeholder \"${nm:%s}\". Please configure it via MigrationsConfig.builder().withPlaceholders() or via the environment variable \"%s%s\"."
 							.formatted(key, Defaults.ENVIRONMENT_VARIABLE_PREFIX_PLACEHOLDERS, key));
 			}
 			matcher.appendReplacement(sb, Matcher.quoteReplacement(value));

@@ -49,6 +49,7 @@ public final class Movie {
 	@Transient
 	private LocalTime iAmGarbage;
 
+	@SuppressWarnings("squid:S1068") // Only here to be processed
 	private transient LocalDate meToo;
 
 	private Integer released;

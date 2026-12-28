@@ -204,8 +204,7 @@ enum IndexToCypherRenderer implements Renderer<Index> {
 		String identifier = getAndEscapeIdentifier(config.getVersion(), index, true);
 		boolean isNodeIndex = index.getTargetEntityType() == TargetEntityType.NODE;
 
-		String properties = isNodeIndex ? renderProperties("n", index, config) // node
-				: renderProperties("r", index, config); // relationship
+		String properties = renderProperties(isNodeIndex ? "n" : "r", index, config);
 
 		Operator operator = config.getOperator();
 		String type = determineType(index, config);

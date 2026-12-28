@@ -26,6 +26,7 @@ import org.springframework.stereotype.Component;
  * @author Michael J. Simons
  */
 @Component
+@SuppressWarnings("squid:S101") // The name is required to derive the version
 public class V040__AFreshSpringMigration implements JavaBasedMigration {
 
 	private final PersonRepository personRepository;

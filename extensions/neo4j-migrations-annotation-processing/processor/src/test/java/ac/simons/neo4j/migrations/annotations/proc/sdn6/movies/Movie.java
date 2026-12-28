@@ -49,8 +49,10 @@ public final class Movie {
 
 	private Integer released;
 
+	@SuppressWarnings("squid:S1068") // Only here to be processed
 	private boolean watched;
 
+	@SuppressWarnings("squid:S1068") // Only here to be processed
 	private LocalDateTime watchedOn;
 
 	@Transient

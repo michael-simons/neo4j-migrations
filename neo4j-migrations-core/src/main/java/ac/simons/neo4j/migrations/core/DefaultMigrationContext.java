@@ -257,6 +257,8 @@ final class DefaultMigrationContext implements MigrationContext {
 					.map(r -> r.get("value").asString());
 			}
 			catch (Exception ignored) {
+				// Not every server or user can query this, the default database name is
+				// used in that case
 			}
 
 			ServerInfo serverInfo = databaseInformation.server;

@@ -135,7 +135,7 @@ class MigrationsCliTests {
 	void defaultDelayShallBeNull() {
 
 		MigrationsCli cli = new MigrationsCli();
-		CommandLine commandLine = new CommandLine(cli);
+		new CommandLine(cli).parseArgs();
 
 		assertThat(cli.getConfig().getOptionalDelayBetweenMigrations()).isEmpty();
 	}
@@ -530,7 +530,7 @@ class MigrationsCliTests {
 			MigrationsCli cli = new MigrationsCli();
 			setUserName(cli);
 			setPassword(cli);
-			setPasswordEnv(cli, "superSecretSuperPassword");
+			setPasswordEnv(cli, "valueFromEnvironment");
 			setPasswordFile(cli, new File("X"));
 
 			AuthToken authToken = cli.getAuthToken();
@@ -542,7 +542,7 @@ class MigrationsCliTests {
 
 			MigrationsCli cli = new MigrationsCli();
 			setUserName(cli);
-			setPasswordEnv(cli, "superSecretSuperPassword");
+			setPasswordEnv(cli, "valueFromEnvironment");
 			setPasswordFile(cli, new File("X"));
 
 			AuthToken authToken = cli.getAuthToken();

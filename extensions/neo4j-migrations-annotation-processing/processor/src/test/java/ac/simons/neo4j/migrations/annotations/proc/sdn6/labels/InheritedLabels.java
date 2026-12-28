@@ -46,6 +46,7 @@ public final class InheritedLabels {
 	@Node(primaryLabel = "Child", labels = { "Person" })
 	private static final class Child extends BaseClass {
 
+		@SuppressWarnings("squid:S1068") // Only here to be processed
 		private String name;
 
 	}

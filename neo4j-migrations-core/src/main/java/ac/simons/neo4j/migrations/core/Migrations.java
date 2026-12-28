@@ -360,7 +360,7 @@ public final class Migrations {
 				STARTUP_LOGGER.info(() -> Messages.INSTANCE.format("startup_log", getUserAgent(),
 						ConnectionDetailsFormatter.INSTANCE.format(this.getConnectionDetails())));
 			}
-			apply0(this.getMigrations());
+			applyAll(this.getMigrations());
 			return getLastAppliedVersion();
 		}, LifecyclePhase.BEFORE_MIGRATE, LifecyclePhase.AFTER_MIGRATE, true);
 	}
@@ -903,7 +903,7 @@ public final class Migrations {
 		}
 	}
 
-	private void apply0(List<ResolvedMigration> migrations) {
+	private void applyAll(List<ResolvedMigration> migrations) {
 
 		ensureConstraints(this.context);
 
@@ -931,15 +931,15 @@ public final class Migrations {
 				previousVersion = MigrationVersion.baseline();
 			}
 
+			boolean skipApplication = false;
 			Supplier<String> logMessage = () -> String.format("Applied migration %s.", toString(migration));
 			if (recordedElement != null) {
 				if (!mustBeRepeated(chain, recordedElement, resolvedMigration.active())) {
 					logNotApplied(recordedElement, resolvedMigration);
 					previousVersion = migration.getVersion();
-					continue;
+					skipApplication = true;
 				}
-
-				if (recordedElement.getState() == MigrationState.SKIPPED) {
+				else if (recordedElement.getState() == MigrationState.SKIPPED) {
 					logMessage = () -> String.format("Applied previously skipped repeatable migration %s.",
 							toString(migration));
 					mode = RecordingMode.REPEATED_AFTER_SKIP;
@@ -953,28 +953,37 @@ public final class Migrations {
 				// The reasons have already been logged during discovery
 				previousVersion = recordMigration(chain.getUsername(), previousVersion, migration, 0,
 						RecordingMode.SKIPPED);
+				skipApplication = true;
+			}
+
+			if (skipApplication) {
 				continue;
 			}
-
-			try {
-				stopWatch.start();
-				migration.apply(this.context);
-				long executionTime = stopWatch.stop();
-				previousVersion = recordMigration(chain.getUsername(), previousVersion, migration, executionTime, mode);
-
-				LOGGER.log(Level.INFO, logMessage);
-			}
-			catch (Exception ex) {
-				if (HBD.constraintProbablyRequiredEnterpriseEdition(ex, getConnectionDetails())) {
-					throw new MigrationsException(Messages.INSTANCE.format("errors.edition_mismatch",
-							toString(migration), getConnectionDetails().getServerEdition()));
-				}
-				throw MigrationsException.of(ex, () -> "Could not apply migration: " + toString(migration) + ".");
-			}
-			finally {
-				stopWatch.reset();
-			}
+			previousVersion = applyOne(migration, stopWatch, previousVersion, chain, mode, logMessage);
 		}
+	}
+
+	private MigrationVersion applyOne(Migration migration, StopWatch stopWatch, MigrationVersion previousVersion,
+			MigrationChain chain, RecordingMode mode, Supplier<String> logMessage) {
+		try {
+			stopWatch.start();
+			migration.apply(this.context);
+			long executionTime = stopWatch.stop();
+			previousVersion = recordMigration(chain.getUsername(), previousVersion, migration, executionTime, mode);
+
+			LOGGER.log(Level.INFO, logMessage);
+		}
+		catch (Exception ex) {
+			if (HBD.constraintProbablyRequiredEnterpriseEdition(ex, getConnectionDetails())) {
+				throw new MigrationsException(Messages.INSTANCE.format("errors.edition_mismatch", toString(migration),
+						getConnectionDetails().getServerEdition()));
+			}
+			throw MigrationsException.of(ex, () -> "Could not apply migration: " + toString(migration) + ".");
+		}
+		finally {
+			stopWatch.reset();
+		}
+		return previousVersion;
 	}
 
 	private MigrationVersion recordMigration(String neo4jUser, MigrationVersion previousVersion,
@@ -989,60 +998,12 @@ public final class Migrations {
 		parameters.put("executionTime", executionTime);
 		parameters.put(PROPERTY_MIGRATION_TARGET, migrationTarget.orElse(null));
 
-		record ReplacedMigration(long oldRelId, long newMigrationNodeId) {
-		}
-
 		TransactionCallback<Optional<ReplacedMigration>> uow;
 		if (mode == RecordingMode.REPEATED || mode == RecordingMode.REPEATED_AFTER_SKIP) {
-			uow = t -> {
-				if (mode == RecordingMode.REPEATED_AFTER_SKIP) {
-					// Another variant than the one being applied might have been recorded
-					t.run("MATCH (l:__Neo4jMigration) WHERE l.version = $appliedMigration['version'] AND coalesce(l.migrationTarget,'<default>') = coalesce($migrationTarget,'<default>') "
-							+ "SET l += $appliedMigration REMOVE l.skipped", parameters)
-						.consume();
-				}
-				t.run("MATCH (l:__Neo4jMigration) WHERE l.version = $appliedMigration['version'] AND coalesce(l.migrationTarget,'<default>') = coalesce($migrationTarget,'<default>') WITH l "
-						+ "CREATE (l) - [:REPEATED {checksum: $appliedMigration['checksum'], at: datetime({timezone: 'UTC'}), in: duration( {milliseconds: $executionTime} ), by: $installedBy, connectedAs: $neo4jUser}] -> (l)",
-						parameters)
-					.consume();
-				return Optional.empty();
-			};
+			uow = recordRepeatedMigration(mode, parameters);
 		}
 		else {
-			uow = t -> {
-				String mergePreviousMigration;
-				if (migrationTarget.isPresent()) {
-					mergePreviousMigration = "MERGE (p:__Neo4jMigration {version: $previousVersion, migrationTarget: $migrationTarget}) WITH p ";
-				}
-				else {
-					Result result = t.run(
-							"MATCH (p:__Neo4jMigration {version: $previousVersion}) WHERE p.migrationTarget IS NULL RETURN id(p) AS id",
-							Values.parameters("previousVersion", previousVersion.getValue()));
-					if (result.hasNext()) {
-						parameters.put("id", result.single().get("id").asLong());
-						mergePreviousMigration = "MATCH (p) WHERE id(p) = $id WITH p ";
-					}
-					else {
-						mergePreviousMigration = "CREATE (p:__Neo4jMigration {version: $previousVersion}) WITH p ";
-					}
-				}
-
-				var createNewMigrationAndPath = """
-						OPTIONAL MATCH (p) -[om:MIGRATED_TO]-> (ot)
-						CREATE (c:__Neo4jMigration) SET c = $appliedMigration, c.migrationTarget = $migrationTarget
-						MERGE (p) - [:MIGRATED_TO {at: datetime({timezone: 'UTC'}), in: duration( {milliseconds: $executionTime} ), by: $installedBy, connectedAs: $neo4jUser}] -> (c)
-						RETURN id(c) AS insertedId, id(om) AS oldRelId, properties(om), id(ot) AS oldEndId
-						""";
-
-				var result = t.run(mergePreviousMigration + " " + createNewMigrationAndPath, parameters).single();
-				if (!result.get(OLD_REL_ID).isNull()) {
-					return Optional
-						.of(new ReplacedMigration(result.get(OLD_REL_ID).asLong(), result.get(INSERTED_ID).asLong()));
-				}
-				else {
-					return Optional.empty();
-				}
-			};
+			uow = recordStandardMigration(previousVersion, migrationTarget, parameters);
 		}
 
 		try (Session session = this.context.getSchemaSession()) {
@@ -1066,6 +1027,64 @@ public final class Migrations {
 		}
 
 		return appliedMigration.getVersion();
+	}
+
+	private static TransactionCallback<Optional<ReplacedMigration>> recordRepeatedMigration(RecordingMode mode,
+			Map<String, Object> parameters) {
+		return t -> {
+			if (mode == RecordingMode.REPEATED_AFTER_SKIP) {
+				// Another variant than the one being applied might have been recorded
+				t.run("MATCH (l:__Neo4jMigration) WHERE l.version = $appliedMigration['version'] AND coalesce(l.migrationTarget,'<default>') = coalesce($migrationTarget,'<default>') "
+						+ "SET l += $appliedMigration REMOVE l.skipped", parameters)
+					.consume();
+			}
+			t.run("MATCH (l:__Neo4jMigration) WHERE l.version = $appliedMigration['version'] AND coalesce(l.migrationTarget,'<default>') = coalesce($migrationTarget,'<default>') WITH l "
+					+ "CREATE (l) - [:REPEATED {checksum: $appliedMigration['checksum'], at: datetime({timezone: 'UTC'}), in: duration( {milliseconds: $executionTime} ), by: $installedBy, connectedAs: $neo4jUser}] -> (l)",
+					parameters)
+				.consume();
+			return Optional.empty();
+		};
+	}
+
+	private static TransactionCallback<Optional<ReplacedMigration>> recordStandardMigration(
+			MigrationVersion previousVersion, Optional<String> migrationTarget, Map<String, Object> parameters) {
+		return t -> {
+			String mergePreviousMigration;
+			if (migrationTarget.isPresent()) {
+				mergePreviousMigration = "MERGE (p:__Neo4jMigration {version: $previousVersion, migrationTarget: $migrationTarget}) WITH p ";
+			}
+			else {
+				Result result = t.run(
+						"MATCH (p:__Neo4jMigration {version: $previousVersion}) WHERE p.migrationTarget IS NULL RETURN id(p) AS id",
+						Values.parameters("previousVersion", previousVersion.getValue()));
+				if (result.hasNext()) {
+					parameters.put("id", result.single().get("id").asLong());
+					mergePreviousMigration = "MATCH (p) WHERE id(p) = $id WITH p ";
+				}
+				else {
+					mergePreviousMigration = "CREATE (p:__Neo4jMigration {version: $previousVersion}) WITH p ";
+				}
+			}
+
+			var createNewMigrationAndPath = """
+					OPTIONAL MATCH (p) -[om:MIGRATED_TO]-> (ot)
+					CREATE (c:__Neo4jMigration) SET c = $appliedMigration, c.migrationTarget = $migrationTarget
+					MERGE (p) - [:MIGRATED_TO {at: datetime({timezone: 'UTC'}), in: duration( {milliseconds: $executionTime} ), by: $installedBy, connectedAs: $neo4jUser}] -> (c)
+					RETURN id(c) AS insertedId, id(om) AS oldRelId, properties(om), id(ot) AS oldEndId
+					""";
+
+			var result = t.run(mergePreviousMigration + " " + createNewMigrationAndPath, parameters).single();
+			if (!result.get(OLD_REL_ID).isNull()) {
+				return Optional
+					.of(new ReplacedMigration(result.get(OLD_REL_ID).asLong(), result.get(INSERTED_ID).asLong()));
+			}
+			else {
+				return Optional.empty();
+			}
+		};
+	}
+
+	private record ReplacedMigration(long oldRelId, long newMigrationNodeId) {
 	}
 
 	/**

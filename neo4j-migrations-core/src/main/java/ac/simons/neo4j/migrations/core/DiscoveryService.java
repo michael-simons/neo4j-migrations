@@ -18,13 +18,16 @@ package ac.simons.neo4j.migrations.core;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import ac.simons.neo4j.migrations.core.catalog.Catalog;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Orchestrates {@link Discoverer discoverers}.
@@ -51,11 +54,12 @@ final class DiscoveryService {
 	}
 
 	/**
-	 * Finds all migrations in this context.
+	 * Finds all migrations in this context, including those with unmet assumptions.
 	 * @param context the context in which the migrations run
-	 * @return an unmodifiable list of migrations sorted by version
+	 * @return an unmodifiable list of migrations sorted by version, containing each
+	 * version exactly once
 	 */
-	List<Migration> findMigrations(MigrationContext context) {
+	List<ResolvedMigration> findMigrations(MigrationContext context) {
 
 		List<Migration> migrations = new ArrayList<>();
 		try {
@@ -74,25 +78,80 @@ final class DiscoveryService {
 		Map<Migration, List<Precondition>> migrationsAndPreconditions = new HashMap<>();
 		computeAlternativeChecksums(cypherBasedMigrations, migrationsAndPreconditions);
 
-		migrations.removeIf(migration -> hasUnmetPreconditions(migrationsAndPreconditions, migration, context));
-		migrations.sort(Comparator.comparing(Migration::getVersion, context.getConfig().getVersionComparator()));
-		Catalog catalog = context.getCatalog();
-		if (catalog instanceof WriteableCatalog writeableSchema) {
-			migrations.stream()
-				.filter(CatalogBasedMigration.class::isInstance)
-				.map(CatalogBasedMigration.class::cast)
-				.forEach(m -> writeableSchema.addAll(m.getVersion(), m.getCatalog(), m.isResetCatalog()));
+		// Sorting by source, too, so that the variant representing a skipped version is
+		// stable
+		migrations.sort(Comparator.comparing(Migration::getVersion, context.getConfig().getVersionComparator())
+			.thenComparing(Migration::getSource));
+		Map<Boolean, List<Migration>> partitions = migrations.stream()
+			.collect(Collectors
+				.partitioningBy(migration -> hasUnmetPreconditions(migrationsAndPreconditions, migration, context)));
+		Map<MigrationVersion, List<Migration>> active = groupByVersion(partitions.getOrDefault(false, List.of()));
+		Map<MigrationVersion, List<Migration>> unmet = groupByVersion(partitions.getOrDefault(true, List.of()));
+
+		active.forEach((version, variants) -> {
+			if (variants.size() > 1) {
+				throw new DuplicateMigrationsException(version,
+						variants.stream().map(Migration::getSource).sorted().toList());
+			}
+		});
+
+		return migrations.stream()
+			.map(Migration::getVersion)
+			.distinct()
+			.map(version -> new ResolvedMigration(
+					active.getOrDefault(version, List.of()).stream().findFirst().orElse(null),
+					unmet.getOrDefault(version, List.of())))
+			.toList();
+	}
+
+	private static Map<MigrationVersion, List<Migration>> groupByVersion(List<Migration> migrations) {
+		return migrations.stream()
+			.collect(Collectors.groupingBy(Migration::getVersion, LinkedHashMap::new, Collectors.toList()));
+	}
+
+	/**
+	 * Adds the content of all catalog-based migrations that have been or will be applied
+	 * to the catalog of the given context. Migrations that have been recorded as skipped
+	 * never contributed to the database and must not be added.
+	 * @param context the context holding the catalog
+	 * @param migrations the resolved migrations
+	 * @param recordedChain supplier for the chain stored in the database, only used if
+	 * there are catalog-based migrations with preconditions
+	 */
+	void populateCatalog(MigrationContext context, List<ResolvedMigration> migrations,
+			Supplier<MigrationChain> recordedChain) {
+
+		if (!(context.getCatalog() instanceof WriteableCatalog writeableCatalog)) {
+			return;
 		}
-		Map<MigrationVersion, List<Migration>> groupedByVersion = migrations.stream()
-			.collect(Collectors.groupingBy(Migration::getVersion));
-		for (Map.Entry<MigrationVersion, List<Migration>> entry : groupedByVersion.entrySet()) {
-			List<Migration> v = entry.getValue();
-			if (v.size() > 1) {
-				MigrationVersion k = entry.getKey();
-				throw new DuplicateMigrationsException(k, v.stream().map(Migration::getSource).sorted().toList());
+
+		boolean dependsOnRecordedState = migrations.stream()
+			.flatMap(ResolvedMigration::variants)
+			.anyMatch(m -> m instanceof CatalogBasedMigration c && !c.getPreconditions().isEmpty());
+		Map<String, MigrationChain.Element> recordedElements = dependsOnRecordedState ? recordedChain.get()
+			.getElements()
+			.stream()
+			.collect(Collectors.toMap(MigrationChain.Element::getVersion, Function.identity())) : Map.of();
+
+		for (ResolvedMigration migration : migrations) {
+			if (selectForCatalog(migration,
+					recordedElements.get(migration.getVersion().getValue())) instanceof CatalogBasedMigration m) {
+				writeableCatalog.addAll(m.getVersion(), m.getCatalog(), m.isResetCatalog());
 			}
 		}
-		return List.copyOf(migrations);
+	}
+
+	private static @Nullable Migration selectForCatalog(ResolvedMigration migration,
+			MigrationChain.@Nullable Element recordedElement) {
+
+		Migration active = migration.active();
+		if (recordedElement == null || (active != null && active.isRepeatable())) {
+			return active;
+		}
+		if (recordedElement.getState() == MigrationState.SKIPPED) {
+			return null;
+		}
+		return migration.findVariant(recordedElement.getChecksum()).orElseGet(migration::representative);
 	}
 
 	private void computeAlternativeChecksums(List<MigrationWithPreconditions> migrations,

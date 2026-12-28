@@ -51,7 +51,7 @@ final class ChainTool {
 	/**
 	 * The actual locally underlying migrations, not only the chain.
 	 */
-	private final Map<MigrationVersion, Migration> discoveredMigrations;
+	private final Map<MigrationVersion, ResolvedMigration> discoveredMigrations;
 
 	private final MigrationChain newChain;
 
@@ -59,12 +59,12 @@ final class ChainTool {
 
 	private final Map<MigrationVersion, MigrationChain.Element> currentElements;
 
-	ChainTool(Comparator<MigrationVersion> versionComparator, Collection<Migration> discoveredMigrations,
+	ChainTool(Comparator<MigrationVersion> versionComparator, Collection<ResolvedMigration> discoveredMigrations,
 			MigrationChain newChain, MigrationChain currentChain) {
 		this.versionComparator = versionComparator;
 		this.newChain = newChain;
 		this.discoveredMigrations = discoveredMigrations.stream()
-			.collect(Collectors.toMap(Migration::getVersion, Function.identity()));
+			.collect(Collectors.toMap(ResolvedMigration::getVersion, Function.identity()));
 
 		Collector<MigrationChain.Element, ?, TreeMap<MigrationVersion, MigrationChain.Element>> collector = Collectors
 			.toMap(e -> MigrationVersion.withValue(e.getVersion()), Function.identity(), throwingMerger(),
@@ -175,6 +175,8 @@ final class ChainTool {
 
 		Predicate<Pair> withChecksumFilter = Pair::checksumDiffers;
 		withChecksumFilter = withChecksumFilter.and(Pair::hasChecksums);
+		// The recorded checksum is fine if it belongs to another variant of the migration
+		withChecksumFilter = withChecksumFilter.and(p -> !isChecksumOfKnownVariant(p.e2()));
 
 		return findPairs().values()
 			.stream()
@@ -184,6 +186,12 @@ final class ChainTool {
 							Migrations.PROPERTY_MIGRATION_VERSION, p.e1.getVersion(), "oldChecksum",
 							p.e2.getChecksum().orElseThrow(), "newChecksum", p.e1.getChecksum().orElseThrow())))
 			.toList();
+	}
+
+	private boolean isChecksumOfKnownVariant(MigrationChain.Element element) {
+
+		var migration = this.discoveredMigrations.get(MigrationVersion.withValue(element.getVersion()));
+		return migration != null && migration.findVariant(element.getChecksum()).isPresent();
 	}
 
 	private List<Query> deleteLocallyMissingMigrations(@Nullable String migrationTarget) {
@@ -236,9 +244,12 @@ final class ChainTool {
 				properties.put("type", migration.getType().name());
 				properties.put("repeatable",
 						Optional.ofNullable(this.discoveredMigrations.get(entry.getKey()))
-							.map(Migration::isRepeatable)
+							.map(m -> m.representative().isRepeatable())
 							.orElse(false));
 				properties.put("source", migration.getSource());
+				if (migration.getState() == MigrationState.SKIPPED) {
+					properties.put(Migrations.PROPERTY_MIGRATION_SKIPPED, true);
+				}
 				migration.getChecksum().ifPresent(v -> properties.put("checksum", v));
 
 				return new Query(cypher,

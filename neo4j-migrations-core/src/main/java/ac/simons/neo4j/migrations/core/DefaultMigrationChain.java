@@ -97,7 +97,7 @@ final class DefaultMigrationChain implements MigrationChain {
 			case LATEST -> this.elements.keySet().stream().skip(this.elements.size() - 1L).findFirst();
 			case NEXT -> this.elements.entrySet()
 				.stream()
-				.dropWhile(e -> e.getValue().getState() == MigrationState.APPLIED)
+				.dropWhile(e -> e.getValue().getState() != MigrationState.PENDING)
 				.map(Map.Entry::getKey)
 				.findFirst();
 		};
@@ -112,7 +112,7 @@ final class DefaultMigrationChain implements MigrationChain {
 			if (next.getValue().getState() == MigrationState.APPLIED) {
 				version = next.getKey();
 			}
-			else {
+			else if (next.getValue().getState() == MigrationState.PENDING) {
 				break;
 			}
 		}

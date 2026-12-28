@@ -642,11 +642,11 @@ class MigrationsIT extends TestBase {
 
 		var getMigrations = Migrations.class.getDeclaredMethod("getMigrations");
 		getMigrations.setAccessible(true);
-		List<Migration> m = (List<Migration>) getMigrations.invoke(migrations);
+		List<ResolvedMigration> m = (List<ResolvedMigration>) getMigrations.invoke(migrations);
 
 		migrations.apply();
 
-		((V003__Repeatable) m.get(2)).setChecksum(UUID.randomUUID().toString());
+		((V003__Repeatable) m.get(2).representative()).setChecksum(UUID.randomUUID().toString());
 		migrations.apply();
 
 		try (Session session = this.driver.session()) {
@@ -665,7 +665,7 @@ class MigrationsIT extends TestBase {
 			.extracting(MigrationChain.Element::getType)
 			.containsOnly(MigrationType.JAVA);
 
-		((V003__Repeatable) m.get(2)).setRepeatable(false);
+		((V003__Repeatable) m.get(2).representative()).setRepeatable(false);
 
 		// Should not change type, though
 		assertThatExceptionOfType(MigrationsException.class).isThrownBy(migrations::apply)
@@ -865,7 +865,11 @@ class MigrationsIT extends TestBase {
 
 		migrations.apply();
 
-		assertThat(lengthOfMigrations(this.driver, null)).isEqualTo(12);
+		// 12 applied migrations, plus one that requires the enterprise edition
+		assertThat(lengthOfMigrations(this.driver, null)).isEqualTo(13);
+		assertThat(migrations.info().getElements()).filteredOn(e -> e.getState() == MigrationState.SKIPPED)
+			.extracting(MigrationChain.Element::getOptionalDescription)
+			.containsExactly(Optional.of("TypeConstraints"));
 
 		databaseCatalog = migrations.getDatabaseCatalog();
 		assertThat(databaseCatalog.getItems()).hasSize(1);
@@ -890,7 +894,7 @@ class MigrationsIT extends TestBase {
 			assertThat(testNodeCount).isOne();
 
 			List<String> checksums = session.run(
-					"MATCH (m:__Neo4jMigration) RETURN m.checksum AS checksum ORDER BY CASE WHEN m.version = 'BASELINE' THEN '0000' ELSE m.version END ASC")
+					"MATCH (m:__Neo4jMigration) WHERE NOT coalesce(m.skipped, false) RETURN m.checksum AS checksum ORDER BY CASE WHEN m.version = 'BASELINE' THEN '0000' ELSE m.version END ASC")
 				.list(r -> r.get("checksum").asString(null));
 			assertThat(checksums).containsExactly(null, "1100083332", "3226785110", "1236540472", "18064555",
 					"2663714411", "2581374719", "200310393", "949907516", "949907516", "1411768091", "1491717096",

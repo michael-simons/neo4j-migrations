@@ -30,6 +30,14 @@ public enum MigrationState {
 	/**
 	 * A migration already applied.
 	 */
-	APPLIED
+	APPLIED,
+	/**
+	 * A migration that has not been applied due to unmet assumptions. If the element has
+	 * an installation date, the migration has been recorded as skipped and won't be
+	 * applied anymore, even if the assumptions are met later on, unless it is a
+	 * repeatable migration.
+	 * @since 4.5.0
+	 */
+	SKIPPED
 
 }

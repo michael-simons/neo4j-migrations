@@ -70,6 +70,7 @@ public final class Migrations {
 	static final String PROPERTY_MIGRATION_VERSION = "version";
 	static final String PROPERTY_MIGRATION_TARGET = "migrationTarget";
 	static final String PROPERTY_MIGRATION_DESCRIPTION = "description";
+	static final String PROPERTY_MIGRATION_SKIPPED = "skipped";
 
 	static final Constraint UNIQUE_VERSION = Constraint.forNode("__Neo4jMigration")
 		.named("unique_version___Neo4jMigration")
@@ -97,7 +98,7 @@ public final class Migrations {
 	private final AtomicBoolean beforeFirstUseHasBeenCalled = new AtomicBoolean(false);
 
 	@SuppressWarnings("squid:S3077")
-	private volatile @Nullable List<Migration> resolvedMigrations;
+	private volatile @Nullable List<ResolvedMigration> resolvedMigrations;
 
 	@SuppressWarnings("squid:S3077")
 	private volatile @Nullable Map<LifecyclePhase, List<Callback>> resolvedCallbacks;
@@ -165,7 +166,7 @@ public final class Migrations {
 		}
 	}
 
-	private static Map<String, Object> toProperties(Migration migration) {
+	private static Map<String, Object> toProperties(Migration migration, boolean skipped) {
 
 		Map<String, Object> properties = new HashMap<>();
 
@@ -175,6 +176,9 @@ public final class Migrations {
 		properties.put("repeatable", migration.isRepeatable());
 		properties.put("source", migration.getSource());
 		migration.getChecksum().ifPresent(v -> properties.put("checksum", v));
+		if (skipped) {
+			properties.put(PROPERTY_MIGRATION_SKIPPED, true);
+		}
 
 		return Collections.unmodifiableMap(properties);
 	}
@@ -210,15 +214,17 @@ public final class Migrations {
 				+ migration.getOptionalDescription().map(d -> String.format(" (\"%s\")", d)).orElse("");
 	}
 
-	private List<Migration> getMigrations() {
+	private List<ResolvedMigration> getMigrations() {
 
-		List<Migration> availableMigrations = this.resolvedMigrations;
+		List<ResolvedMigration> availableMigrations = this.resolvedMigrations;
 		if (availableMigrations == null) {
 			synchronized (this) {
 				availableMigrations = this.resolvedMigrations;
 				if (availableMigrations == null) {
-					this.resolvedMigrations = this.discoveryService.findMigrations(this.context);
-					availableMigrations = this.resolvedMigrations;
+					availableMigrations = this.discoveryService.findMigrations(this.context);
+					this.discoveryService.populateCatalog(this.context, availableMigrations, () -> this.chainBuilder
+						.buildChain(this.context, List.of(), false, ChainBuilderMode.REMOTE));
+					this.resolvedMigrations = availableMigrations;
 				}
 			}
 		}
@@ -314,7 +320,10 @@ public final class Migrations {
 	 * Applies all discovered Neo4j migrations. Migrations can either be classes
 	 * implementing {@link JavaBasedMigration} or Cypher script migrations that are on the
 	 * classpath or filesystem.
-	 * @return the last applied migration (if any)
+	 * <p>
+	 * Migrations with unmet assumptions are not applied but recorded as skipped. They
+	 * won't be applied later on, unless they are repeatable.
+	 * @return the last applied migration (if any), not including skipped ones
 	 * @throws ServiceUnavailableException in case the driver is not connected
 	 * @throws MigrationsException for everything caused by failing migrations
 	 * @see #apply(boolean)
@@ -594,7 +603,7 @@ public final class Migrations {
 
 			var affectedDatabase = this.config.getOptionalSchemaDatabase().orElse(null);
 
-			List<Migration> migrations = this.getMigrations();
+			List<ResolvedMigration> migrations = this.getMigrations();
 			if (migrations.isEmpty()) {
 				throw new MigrationsException(
 						"Zero migrations have been discovered and repairing the database would lead to the deletion of all migrations recorded; if you want that, use the clean operation");
@@ -672,18 +681,24 @@ public final class Migrations {
 
 		Optional<String> targetDatabase = this.config.getOptionalSchemaDatabase();
 		try {
-			List<Migration> migrations = this.getMigrations();
+			List<ResolvedMigration> migrations = this.getMigrations();
 			MigrationChain migrationChain = new ChainBuilder(true).buildChain(this.context, migrations, true,
 					ChainBuilderMode.COMPARE);
-			int numberOfAppliedMigrations = (int) migrationChain.getElements()
+			int numberOfRecordedMigrations = (int) migrationChain.getElements()
 				.stream()
-				.filter(m -> m.getState() == MigrationState.APPLIED)
+				.filter(Migrations::isRecorded)
 				.count();
-			if (migrations.size() == numberOfAppliedMigrations) {
-				return new ValidationResult(targetDatabase, Outcome.VALID, (numberOfAppliedMigrations == 0)
+			// Unmet migrations that have not been recorded don't make a database
+			// incomplete
+			int numberOfExpectedMigrations = migrations.size() - (int) migrationChain.getElements()
+				.stream()
+				.filter(m -> m.getState() == MigrationState.SKIPPED && !isRecorded(m))
+				.count();
+			if (numberOfExpectedMigrations == numberOfRecordedMigrations) {
+				return new ValidationResult(targetDatabase, Outcome.VALID, (numberOfRecordedMigrations == 0)
 						? Collections.singletonList("No migrations resolved.") : Collections.emptyList());
 			}
-			else if (migrations.size() > numberOfAppliedMigrations) {
+			else if (numberOfExpectedMigrations > numberOfRecordedMigrations) {
 				return new ValidationResult(targetDatabase, Outcome.INCOMPLETE_DATABASE, Collections.emptyList());
 			}
 			return new ValidationResult(targetDatabase, Outcome.UNDEFINED, Collections.emptyList());
@@ -785,16 +800,44 @@ public final class Migrations {
 		});
 	}
 
+	/**
+	 * {@return the last version in the chain that has actually been applied}
+	 */
 	private Optional<MigrationVersion> getLastAppliedVersion() {
 
+		return findVersion("""
+				MATCH (t:__Neo4jMigration)
+				WHERE coalesce(t.migrationTarget,'<default>') = coalesce($migrationTarget,'<default>')
+				  AND NOT (t)-[:MIGRATED_TO]->(:__Neo4jMigration)
+				MATCH p=(l:__Neo4jMigration)-[:MIGRATED_TO*0..]->(t)
+				WHERE NOT coalesce(l.skipped, false)
+				  AND all(n IN tail(nodes(p)) WHERE coalesce(n.skipped, false))
+				  AND NOT (l.version = 'BASELINE' AND length(p) > 0)
+				RETURN l
+				""");
+	}
+
+	/**
+	 * {@return the last version in the chain, regardless whether it has been applied or
+	 * skipped}
+	 */
+	private Optional<MigrationVersion> getLastRecordedVersion() {
+
+		return findVersion(
+				"MATCH (l:__Neo4jMigration) WHERE coalesce(l.migrationTarget,'<default>') = coalesce($migrationTarget,'<default>') AND NOT (l)-[:MIGRATED_TO]->(:__Neo4jMigration) RETURN l");
+	}
+
+	private Optional<MigrationVersion> findVersion(String query) {
+
 		try (Session session = this.context.getSchemaSession()) {
-			Node lastMigration = session.executeRead(tx -> tx.run(
-					"MATCH (l:__Neo4jMigration) WHERE coalesce(l.migrationTarget,'<default>') = coalesce($migrationTarget,'<default>') AND NOT (l)-[:MIGRATED_TO]->(:__Neo4jMigration) RETURN l",
-					Collections.singletonMap(PROPERTY_MIGRATION_TARGET,
-							this.config.getMigrationTargetIn(this.context).orElse(null)))
-				.single()
-				.get(0)
-				.asNode());
+			Node lastMigration = session
+				.executeRead(tx -> tx
+					.run(query,
+							Collections.singletonMap(PROPERTY_MIGRATION_TARGET,
+									this.config.getMigrationTargetIn(this.context).orElse(null)))
+					.single()
+					.get(0)
+					.asNode());
 
 			String version = lastMigration.get(PROPERTY_MIGRATION_VERSION).asString();
 			String description = lastMigration.get(PROPERTY_MIGRATION_DESCRIPTION).asString();
@@ -821,7 +864,46 @@ public final class Migrations {
 		return !ChainBuilder.matches(appliedChecksum, migration);
 	}
 
-	private void apply0(List<Migration> migrations) {
+	/**
+	 * Checks if an element is stored in the database, either as applied or as skipped.
+	 * @param element the element to check
+	 * @return {@literal true} if the element is stored in the database
+	 */
+	private static boolean isRecorded(MigrationChain.Element element) {
+		return element.getInstalledOn().isPresent();
+	}
+
+	/**
+	 * Decides whether a migration that is already part of the recorded chain must be
+	 * applied (again). That is only ever the case for repeatable migrations: Either if
+	 * they have been skipped before or if their content changed.
+	 * @param chain the current chain
+	 * @param element the recorded element
+	 * @param active the active variant of the migration if any
+	 * @return {@literal true} if the migration must be applied (again)
+	 */
+	private boolean mustBeRepeated(MigrationChain chain, MigrationChain.Element element, @Nullable Migration active) {
+
+		if (active == null || !active.isRepeatable()) {
+			return false;
+		}
+		return element.getState() == MigrationState.SKIPPED || checksumOfRepeatableChanged(chain, active);
+	}
+
+	private static void logNotApplied(MigrationChain.Element element, ResolvedMigration migration) {
+
+		var name = toString(migration.representative());
+		if (element.getState() == MigrationState.APPLIED) {
+			LOGGER.log(Level.INFO, "Skipping already applied migration {0}", name);
+		}
+		else if (!migration.hasUnmetAssumptions()) {
+			LOGGER.log(Level.INFO,
+					"Migration {0} has been recorded as skipped due to unmet assumptions and will not be applied",
+					name);
+		}
+	}
+
+	private void apply0(List<ResolvedMigration> migrations) {
 
 		ensureConstraints(this.context);
 
@@ -829,34 +911,56 @@ public final class Migrations {
 		MigrationChain chain = this.chainBuilder.buildChain(this.context, migrations);
 		StopVersion optionalStop = MigrationVersion.findTargetVersion(chain, this.config.getTarget()).orElse(null);
 
-		StopWatch stopWatch = new StopWatch();
-		MigrationVersion previousVersion = getLastAppliedVersion().orElseGet(MigrationVersion::baseline);
-		for (Migration migration : IterableMigrations.of(this.config, migrations, optionalStop)) {
-			var isApplied = chain.isApplied(migration.getVersion().getValue());
-			var isRepeated = false;
+		Map<String, MigrationChain.Element> recordedElements = chain.getElements()
+			.stream()
+			.filter(Migrations::isRecorded)
+			.collect(Collectors.toMap(MigrationChain.Element::getVersion, Function.identity()));
 
-			if (!isApplied && this.config.getVersionComparator().compare(migration.getVersion(), previousVersion) < 0) {
+		StopWatch stopWatch = new StopWatch();
+		MigrationVersion previousVersion = getLastRecordedVersion().orElseGet(MigrationVersion::baseline);
+		Map<MigrationVersion, ResolvedMigration> migrationsByVersion = migrations.stream()
+			.collect(Collectors.toMap(ResolvedMigration::getVersion, Function.identity()));
+		var representatives = migrations.stream().map(ResolvedMigration::representative).toList();
+		for (Migration migration : IterableMigrations.of(this.config, representatives, optionalStop)) {
+			var resolvedMigration = Objects.requireNonNull(migrationsByVersion.get(migration.getVersion()));
+			var recordedElement = recordedElements.get(migration.getVersion().getValue());
+			var mode = RecordingMode.APPLIED;
+
+			if (recordedElement == null
+					&& this.config.getVersionComparator().compare(migration.getVersion(), previousVersion) < 0) {
 				previousVersion = MigrationVersion.baseline();
 			}
 
 			Supplier<String> logMessage = () -> String.format("Applied migration %s.", toString(migration));
-			if (isApplied && previousVersion != MigrationVersion.baseline()) {
-				if (!checksumOfRepeatableChanged(chain, migration)) {
-					LOGGER.log(Level.INFO, "Skipping already applied migration {0}", toString(migration));
+			if (recordedElement != null) {
+				if (!mustBeRepeated(chain, recordedElement, resolvedMigration.active())) {
+					logNotApplied(recordedElement, resolvedMigration);
 					previousVersion = migration.getVersion();
 					continue;
 				}
 
-				logMessage = () -> String.format("Reapplied changed repeatable migration %s", toString(migration));
-				isRepeated = true;
+				if (recordedElement.getState() == MigrationState.SKIPPED) {
+					logMessage = () -> String.format("Applied previously skipped repeatable migration %s.",
+							toString(migration));
+					mode = RecordingMode.REPEATED_AFTER_SKIP;
+				}
+				else {
+					logMessage = () -> String.format("Reapplied changed repeatable migration %s", toString(migration));
+					mode = RecordingMode.REPEATED;
+				}
+			}
+			else if (resolvedMigration.hasUnmetAssumptions()) {
+				// The reasons have already been logged during discovery
+				previousVersion = recordMigration(chain.getUsername(), previousVersion, migration, 0,
+						RecordingMode.SKIPPED);
+				continue;
 			}
 
 			try {
 				stopWatch.start();
 				migration.apply(this.context);
 				long executionTime = stopWatch.stop();
-				previousVersion = recordApplication(chain.getUsername(), previousVersion, migration, executionTime,
-						isRepeated);
+				previousVersion = recordMigration(chain.getUsername(), previousVersion, migration, executionTime, mode);
 
 				LOGGER.log(Level.INFO, logMessage);
 			}
@@ -873,14 +977,14 @@ public final class Migrations {
 		}
 	}
 
-	private MigrationVersion recordApplication(String neo4jUser, MigrationVersion previousVersion,
-			Migration appliedMigration, long executionTime, boolean repeated) {
+	private MigrationVersion recordMigration(String neo4jUser, MigrationVersion previousVersion,
+			Migration appliedMigration, long executionTime, RecordingMode mode) {
 
 		Optional<String> migrationTarget = this.context.getConfig().getMigrationTargetIn(this.context);
 		Map<String, Object> parameters = new HashMap<>();
 		parameters.put("neo4jUser", neo4jUser);
 		parameters.put("previousVersion", previousVersion.getValue());
-		parameters.put("appliedMigration", toProperties(appliedMigration));
+		parameters.put("appliedMigration", toProperties(appliedMigration, mode == RecordingMode.SKIPPED));
 		parameters.put("installedBy", this.config.getOptionalInstalledBy().map(Values::value).orElse(Values.NULL));
 		parameters.put("executionTime", executionTime);
 		parameters.put(PROPERTY_MIGRATION_TARGET, migrationTarget.orElse(null));
@@ -889,8 +993,14 @@ public final class Migrations {
 		}
 
 		TransactionCallback<Optional<ReplacedMigration>> uow;
-		if (repeated) {
+		if (mode == RecordingMode.REPEATED || mode == RecordingMode.REPEATED_AFTER_SKIP) {
 			uow = t -> {
+				if (mode == RecordingMode.REPEATED_AFTER_SKIP) {
+					// Another variant than the one being applied might have been recorded
+					t.run("MATCH (l:__Neo4jMigration) WHERE l.version = $appliedMigration['version'] AND coalesce(l.migrationTarget,'<default>') = coalesce($migrationTarget,'<default>') "
+							+ "SET l += $appliedMigration REMOVE l.skipped", parameters)
+						.consume();
+				}
 				t.run("MATCH (l:__Neo4jMigration) WHERE l.version = $appliedMigration['version'] AND coalesce(l.migrationTarget,'<default>') = coalesce($migrationTarget,'<default>') WITH l "
 						+ "CREATE (l) - [:REPEATED {checksum: $appliedMigration['checksum'], at: datetime({timezone: 'UTC'}), in: duration( {milliseconds: $executionTime} ), by: $installedBy, connectedAs: $neo4jUser}] -> (l)",
 						parameters)
@@ -956,6 +1066,22 @@ public final class Migrations {
 		}
 
 		return appliedMigration.getVersion();
+	}
+
+	/**
+	 * Defines how a migration is stored in the chain.
+	 */
+	private enum RecordingMode {
+
+		/** A new element for an applied migration. */
+		APPLIED,
+		/** A new element for a migration with unmet assumptions. */
+		SKIPPED,
+		/** An existing, applied element that has been repeated. */
+		REPEATED,
+		/** An existing, skipped element that has been applied after all. */
+		REPEATED_AFTER_SKIP
+
 	}
 
 	static class DeletedChainsWithCounters {

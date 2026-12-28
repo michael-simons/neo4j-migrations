@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 import org.junit.jupiter.api.Test;
 import org.neo4j.driver.Driver;
@@ -49,7 +50,15 @@ class DiscoveryServiceTests {
 		doReturn(new DefaultConnectionDetails(null, "5.9", null, null, null, null, "neo4j")).when(context)
 			.getConnectionDetails();
 
-		List<Migration> migrations = new DiscoveryService().findMigrations(context);
+		List<ResolvedMigration> resolvedMigrations = new DiscoveryService().findMigrations(context);
+		assertThat(resolvedMigrations).filteredOn(ResolvedMigration::hasUnmetAssumptions)
+			.extracting(m -> m.representative().getOptionalDescription())
+			.containsExactly(Optional.of("TypeConstraints"));
+
+		List<Migration> migrations = resolvedMigrations.stream()
+			.filter(Predicate.not(ResolvedMigration::hasUnmetAssumptions))
+			.map(ResolvedMigration::representative)
+			.toList();
 		assertThat(migrations).extracting(Migration::getOptionalDescription)
 			.filteredOn(Optional::isPresent)
 			.hasSize(16)

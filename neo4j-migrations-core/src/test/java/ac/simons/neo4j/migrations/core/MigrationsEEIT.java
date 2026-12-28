@@ -17,6 +17,7 @@ package ac.simons.neo4j.migrations.core;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.text.MessageFormat;
 import java.time.Instant;
 import java.util.AbstractMap;
@@ -150,6 +151,39 @@ class MigrationsEEIT {
 
 			long cnt = session.run("MATCH (n:`MigrationNode`) RETURN count(n) AS cnt").single().get("cnt").asLong();
 			assertThat(cnt).isEqualTo(1L);
+		}
+	}
+
+	@Test // GH-557
+	void skippedMigrationsShouldBeRecordedPerTarget(@TempDir File dir) throws IOException {
+
+		Files.writeString(dir.toPath().resolve("V1__One.cypher"), "CREATE (:One);");
+		Files.writeString(dir.toPath().resolve("V2__Two.cypher"),
+				"// assume q' MATCH (f:Flag) RETURN count(f) = 1\nCREATE (:Two);");
+
+		var databases = List.of("db1", "anotherTarget");
+		databases.forEach(database -> TestBase.clearDatabase(driver, database));
+		TestBase.clearDatabase(driver, "schemaDatabase");
+		try (Session session = driver.session(SessionConfig.forDatabase("anotherTarget"))) {
+			session.run("CREATE (:Flag)").consume();
+		}
+
+		for (int i = 0; i < 2; ++i) {
+			for (var database : databases) {
+				var migrations = new Migrations(MigrationsConfig.builder()
+					.withLocationsToScan("file:" + dir.getAbsolutePath())
+					.withDatabase(database)
+					.withSchemaDatabase("schemaDatabase")
+					.build(), driver);
+				var skipped = "db1".equals(database);
+				assertThat(migrations.apply()).hasValue(MigrationVersion.withValue(skipped ? "1" : "2"));
+				assertThat(migrations.info().getElements()).extracting(MigrationChain.Element::getState)
+					.containsExactly(MigrationState.APPLIED, skipped ? MigrationState.SKIPPED : MigrationState.APPLIED);
+			}
+			// Must not be applied in the second run
+			try (Session session = driver.session(SessionConfig.forDatabase("db1"))) {
+				session.run("MERGE (:Flag)").consume();
+			}
 		}
 	}
 

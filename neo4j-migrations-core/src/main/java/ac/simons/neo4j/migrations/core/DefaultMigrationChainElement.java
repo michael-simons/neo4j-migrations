@@ -79,7 +79,9 @@ final class DefaultMigrationChainElement implements MigrationChain.Element {
 		Duration executionTime = Duration.ofSeconds(storedExecutionTime.seconds())
 			.plusNanos(storedExecutionTime.nanoseconds());
 
-		return new DefaultMigrationChainElement(MigrationState.APPLIED,
+		MigrationState state = Boolean.TRUE.equals(properties.get(Migrations.PROPERTY_MIGRATION_SKIPPED))
+				? MigrationState.SKIPPED : MigrationState.APPLIED;
+		return new DefaultMigrationChainElement(state,
 				MigrationType.valueOf((String) getNullSafeProperty(properties, "type")),
 				migrationProperties.get("checksum").asString((String) properties.get("checksum")),
 				(String) getNullSafeProperty(properties, "version"), (String) properties.get("description"),
@@ -93,9 +95,24 @@ final class DefaultMigrationChainElement implements MigrationChain.Element {
 	}
 
 	static MigrationChain.Element pendingElement(Migration pendingMigration) {
-		return new DefaultMigrationChainElement(MigrationState.PENDING, Migrations.getMigrationType(pendingMigration),
-				pendingMigration.getChecksum().orElse(null), pendingMigration.getVersion().getValue(),
-				pendingMigration.getOptionalDescription().orElse(null), pendingMigration.getSource(), null);
+		return unrecordedElement(MigrationState.PENDING, pendingMigration);
+	}
+
+	/**
+	 * Creates an element for a migration that has not been recorded yet.
+	 * @param migration the resolved migration
+	 * @return a pending element or a skipped one if there is no variant with all
+	 * assumptions met
+	 */
+	static MigrationChain.Element unrecordedElement(ResolvedMigration migration) {
+		return unrecordedElement(migration.hasUnmetAssumptions() ? MigrationState.SKIPPED : MigrationState.PENDING,
+				migration.representative());
+	}
+
+	private static MigrationChain.Element unrecordedElement(MigrationState state, Migration migration) {
+		return new DefaultMigrationChainElement(state, Migrations.getMigrationType(migration),
+				migration.getChecksum().orElse(null), migration.getVersion().getValue(),
+				migration.getOptionalDescription().orElse(null), migration.getSource(), null);
 	}
 
 	@Override

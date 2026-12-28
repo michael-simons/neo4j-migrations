@@ -729,14 +729,59 @@ will abort.
 
 Assumptions::
 Preconditions starting with `// assume` are soft requirements. If they cannot be satisfied, the corresponding script will be skipped
-and not be part of any chain.
+and <<concepts_skipped_migrations,recorded as such>>.
 
 [[multiple-assumptions]]
 WARNING: If you think that preconditions might change (for example when asking for a specific version):
 Make sure you have alternative scripts with the same filename available, both having preconditions meeting
 the matching cases. We will treat them as alternatives and make sure that a changed checksum is not treated as
-an error. For example this would happen if you suddenly one migration has its precondition met which it didn't
-before and therefore changing the chain of applied migrations.
+an error. Only the script that has been applied is recorded in that case.
+
+[[concepts_skipped_migrations]]
+=== Skipped migrations
+
+A version is skipped when there is no script for it that has all its assumptions met. Skipped versions are stored in the chain
+of migrations with an additional property `skipped` set to `true` and are listed with the state `SKIPPED`.
+What happens the next time you apply your migrations depends on what has been recorded:
+
+[cols="1,1,3"]
+|===
+|Recorded as |Assumptions now |Outcome
+
+|Skipped
+|Unmet
+|Nothing happens.
+
+|Skipped
+|Met
+|Versioned migrations will *not* be applied, repeatable migrations will be applied.
+
+|Applied
+|Unmet
+|The migration stays applied. A changed, repeatable migration won't be repeated until its assumptions are met again.
+
+|===
+
+This allows you to upgrade your database without breaking the chain when assumptions about its version change.
+
+All assumptions are evaluated once, *before* the first migration is applied. An assumption based on a query won't see any changes
+made by migrations applied in the same run. If such an assumption can only be satisfied by an earlier migration of the same
+run, the migration will be skipped and won't be applied later on.
+
+If you want a skipped, versioned migration to be applied nevertheless, use the xref:usage.adoc#usage_common_delete[`delete` operation]
+to remove it from the chain and apply your migrations again. If newer migrations have been recorded already, you need to allow
+out-of-order migrations, too.
+
+[IMPORTANT]
+====
+Prior to version 4.5.0 skipped migrations have not been recorded. Existing chains don't need to be changed: Missing entries
+will be added the next time you apply your migrations, as long as the assumptions are still unmet.
+Therefore, apply your migrations once with 4.5.0 or higher *before* you upgrade your Neo4j database. Otherwise, a formerly skipped
+migration cannot be distinguished from a new one.
+
+Older versions of Neo4j-Migrations treat skipped migrations as applied and will fail validating a chain containing them while the
+assumptions are unmet. Avoid applying migrations with older and newer versions against the same database.
+====
 
 === Require a certain edition
 
@@ -865,7 +910,7 @@ The `repair` operation behaves as follows:
 
 * Check all the checksums (pairwise by migration version) and fix the recorded chain if necessary
 * Check for missing local migrations and delete the missing ones in the database
-* Check for inserted local migrations and create new chain entries with current time stamp
+* Check for inserted local migrations and create new chain entries with current time stamp; those with unmet assumptions will be recorded as <<concepts_skipped_migrations,skipped>>
 
 Especially the second step has consequences: If there aren't any local migrations all recorded migrations would be deleted. As misconfigurations can happen (for example during a typo in a path), the `repair` operation will abort if it doesn't find any local migrations. If you want to clean up the database, use the xref:usage.adoc#usage_common_clean[`clean` operation] explicitly.
 

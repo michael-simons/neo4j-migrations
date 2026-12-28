@@ -69,11 +69,11 @@ class PreconditionsIT {
 
 			try (Session session = driver.session()) {
 
-				long cnt = session.run("MATCH (n:__Neo4jMigration) RETURN count(n) AS cnt")
-					.single()
-					.get("cnt")
-					.asLong();
-				assertThat(cnt).isEqualTo(2L);
+				// 0002 has an assumption that is never met
+				var versions = session.run(
+						"MATCH (n:__Neo4jMigration) RETURN n.version + CASE WHEN n.skipped THEN ' (skipped)' ELSE '' END AS version ORDER BY version")
+					.list(r -> r.get("version").asString());
+				assertThat(versions).containsExactly("0001", "0002 (skipped)", "BASELINE");
 			}
 		}
 	}

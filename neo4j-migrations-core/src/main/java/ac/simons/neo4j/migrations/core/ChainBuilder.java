@@ -76,7 +76,7 @@ final class ChainBuilder {
 	 * @return the full migration chain.
 	 * @see #buildChain(MigrationContext, List, boolean, ChainBuilderMode)
 	 */
-	MigrationChain buildChain(MigrationContext context, List<Migration> discoveredMigrations) {
+	MigrationChain buildChain(MigrationContext context, List<ResolvedMigration> discoveredMigrations) {
 		return buildChain(context, discoveredMigrations, false, ChainBuilderMode.COMPARE);
 	}
 
@@ -90,8 +90,8 @@ final class ChainBuilder {
 	 * @param mode local, remote or combined chain
 	 * @return the full migration chain.
 	 */
-	MigrationChain buildChain(MigrationContext context, List<Migration> discoveredMigrations, boolean detailedCauses,
-			ChainBuilderMode mode) {
+	MigrationChain buildChain(MigrationContext context, List<ResolvedMigration> discoveredMigrations,
+			boolean detailedCauses, ChainBuilderMode mode) {
 
 		final Map<MigrationVersion, Element> elements = buildChain0(context, discoveredMigrations, detailedCauses,
 				mode);
@@ -100,8 +100,8 @@ final class ChainBuilder {
 
 	// Yep, this is a complex validation, but it still fits on one screen
 	@SuppressWarnings("squid:S3776")
-	private Map<MigrationVersion, Element> buildChain0(MigrationContext context, List<Migration> discoveredMigrations,
-			boolean detailedCauses, ChainBuilderMode mode) {
+	private Map<MigrationVersion, Element> buildChain0(MigrationContext context,
+			List<ResolvedMigration> discoveredMigrations, boolean detailedCauses, ChainBuilderMode mode) {
 
 		Map<MigrationVersion, Element> appliedMigrations = (mode == ChainBuilderMode.LOCAL) ? Map.of()
 				: getChainOfAppliedMigrations(context);
@@ -113,6 +113,11 @@ final class ChainBuilder {
 		final String incompleteMigrationsMessage = "More migrations have been applied to the database than locally resolved.";
 		Map<MigrationVersion, Element> fullMigrationChain = new TreeMap<>(context.getConfig().getVersionComparator());
 		boolean outOfOrderAllowed = context.getConfig().isOutOfOrder();
+		// Migrations that have been skipped prior to recording them are missing in the
+		// database, and must not be counted when looking for locally missing migrations
+		long numberOfExpectedMigrations = discoveredMigrations.stream()
+			.filter(m -> !m.hasUnmetAssumptions() || appliedMigrations.containsKey(m.getVersion()))
+			.count();
 		int i = 0;
 		for (Map.Entry<MigrationVersion, Element> entry : appliedMigrations.entrySet()) {
 			MigrationVersion expectedVersion = entry.getKey();
@@ -121,7 +126,7 @@ final class ChainBuilder {
 			boolean checkNext = true;
 			while (checkNext) {
 				checkNext = false;
-				Migration newMigration;
+				ResolvedMigration newMigration;
 				try {
 					newMigration = discoveredMigrations.get(i++);
 				}
@@ -133,30 +138,32 @@ final class ChainBuilder {
 				}
 
 				if (!newMigration.getVersion().equals(expectedVersion)) {
-					if (getNumberOfAppliedMigrations(context) > discoveredMigrations.size()) {
+					if (getNumberOfAppliedMigrations(context) > numberOfExpectedMigrations) {
 						throw new MigrationsException(incompleteMigrationsMessage, new IndexOutOfBoundsException());
 					}
-					if (outOfOrderAllowed) {
+					if (outOfOrderAllowed || newMigration.hasUnmetAssumptions()) {
 						fullMigrationChain.put(newMigration.getVersion(),
-								DefaultMigrationChainElement.pendingElement(newMigration));
+								DefaultMigrationChainElement.unrecordedElement(newMigration));
 						checkNext = true;
 						continue;
 					}
 					else {
 						throw new MigrationsException("Unexpected migration at index " + (i - 1) + ": "
-								+ Migrations.toString(newMigration) + ".");
+								+ Migrations.toString(newMigration.representative()) + ".");
 					}
 				}
 
-				if (newMigration.isRepeatable() != expectedVersion.isRepeatable()) {
-					throw new MigrationsException("State of " + Migrations.toString(newMigration) + " changed from "
-							+ (expectedVersion.isRepeatable() ? "repeatable to non-repeatable"
+				if (newMigration.variants().noneMatch(m -> m.isRepeatable() == expectedVersion.isRepeatable())) {
+					throw new MigrationsException("State of " + Migrations.toString(newMigration.representative())
+							+ " changed from " + (expectedVersion.isRepeatable() ? "repeatable to non-repeatable"
 									: "non-repeatable to repeatable"));
 				}
 
 				if ((context.getConfig().isValidateOnMigrate() || this.alwaysVerify)
-						&& !(matches(expectedChecksum, newMigration) || expectedVersion.isRepeatable())) {
-					throw new MigrationsException("Checksum of " + Migrations.toString(newMigration) + " changed!");
+						&& entry.getValue().getState() != MigrationState.SKIPPED
+						&& !(newMigration.matches(expectedChecksum) || expectedVersion.isRepeatable())) {
+					throw new MigrationsException(
+							"Checksum of " + Migrations.toString(newMigration.representative()) + " changed!");
 				}
 
 				// This is not a pending migration anymore
@@ -164,10 +171,10 @@ final class ChainBuilder {
 			}
 		}
 
-		// All remaining migrations are pending
+		// All remaining migrations are pending or will be skipped
 		while (i < discoveredMigrations.size()) {
-			Migration pendingMigration = discoveredMigrations.get(i++);
-			Element element = DefaultMigrationChainElement.pendingElement(pendingMigration);
+			ResolvedMigration pendingMigration = discoveredMigrations.get(i++);
+			Element element = DefaultMigrationChainElement.unrecordedElement(pendingMigration);
 			fullMigrationChain.put(pendingMigration.getVersion(), element);
 		}
 

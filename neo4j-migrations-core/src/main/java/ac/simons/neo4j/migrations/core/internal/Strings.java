@@ -130,14 +130,13 @@ public final class Strings {
 	}
 
 	/**
-	 * This won't match a statement like <pre>
+	 * Tests whether the statement is a single line, Cypher comment. This won't match a
+	 * statement like <pre>
 	 *     // Right at the start
 	 *     MATCH (n) RETURN count(n) AS n;
 	 * </pre> which will pe extracted from a Cypher file as one statement starting with a
 	 * comment.
 	 * <p>
-	 * It would be nice to use the JavaCC Parser here as we do in Cypher-DSL, but that
-	 * would require Java 11 for core.
 	 * @param statement a statement to check
 	 * @return true if the statement is not null and is a single line comment
 	 */

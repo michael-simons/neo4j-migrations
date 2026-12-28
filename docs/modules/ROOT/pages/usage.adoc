@@ -197,7 +197,7 @@ Retrieves all applied and pending informations, prints them and exits.
 This means that we by default compare what has been discovered locally with what has been applied in the database:
 We check for missing or superfluous migrations and also compare checksums.
 At times, you might want to have just a quick look at what is in the database, without configuring a local filesystem.
-Use `mode=remote` in that case: We just look at what is in the database and assume everything is applied.
+Use `mode=remote` in that case: We just look at what is in the database and assume everything is either applied or skipped.
 Use `mode=local` to print out what has been discovered locally with the current settings and would be applied to an empty database.
 
 TIP: `neo4j-migrations` looks in the current working directory for a properties file called `.migration.properties` which

@@ -30,6 +30,11 @@ public enum MigrationState {
 	/**
 	 * A migration already applied.
 	 */
-	APPLIED
+	APPLIED,
+	/**
+	 * A migration that has been skipped due to unmet assumptions.
+	 * @since 4.5.0
+	 */
+	SKIPPED
 
 }

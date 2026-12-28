@@ -220,12 +220,12 @@
 					</reportSet>
 					<reportSet>
 						<id>javadoc</id>
-						<configuration>
-							<sourcepath>${project.build.sourceDirectory}</sourcepath>
-						</configuration>
 						<reports>
 							<report>javadoc</report>
 						</reports>
+						<configuration>
+							<sourcepath>${project.build.sourceDirectory}</sourcepath>
+						</configuration>
 					</reportSet>
 				</reportSets>
 			</plugin>

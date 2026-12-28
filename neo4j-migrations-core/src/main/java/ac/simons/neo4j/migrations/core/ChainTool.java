@@ -244,7 +244,8 @@ final class ChainTool {
 				properties.put("type", migration.getType().name());
 				properties.put("repeatable",
 						Optional.ofNullable(this.discoveredMigrations.get(entry.getKey()))
-							.map(m -> m.representative().isRepeatable())
+							.map(ResolvedMigration::representative)
+							.map(Migration::isRepeatable)
 							.orElse(false));
 				properties.put("source", migration.getSource());
 				if (migration.getState() == MigrationState.SKIPPED) {
